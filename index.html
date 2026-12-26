@@ -253,6 +253,8 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .loading .slow { margin-top: 4px; color: var(--muted); font-weight: 400; animation: fade .4s 7s both; }
 @keyframes spin { to { transform: rotate(1turn); } } @keyframes drop { from { transform: rotate(-24deg); } }
 
+.tick span { min-width: 0; }
+
 /* stats */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
 .stat { background: var(--panel); border-radius: var(--r2); padding: 13px 15px; } .stat b { display: block; font-size: 32px; font-weight: 800; font-stretch: 70%; font-variation-settings: 'wdth' 70; line-height: 1.1; } .stat span { display: block; font-weight: 600; } .stat small { display: block; margin-top: 2px; font-size: 14px; color: var(--muted); }
@@ -842,6 +844,10 @@ var RL = (function () {
     return list;
   }
 
+  var UNSURE = ' (date not final yet)'; // the AFL sets it when the draw comes out
+  /** "night before the Boxing Day holiday", but "night before Labour Day" */
+  function the(name) { return (/holiday$/i.test(name) ? 'the ' : '') + name; }
+
   /**
    * What kind of night a date is: a public holiday, the night before one
    * (a big going-out night, e.g. a long-weekend Sunday) or New Year's Eve.
@@ -856,11 +862,15 @@ var RL = (function () {
     var wd = weekday(iso);
     if (next && !on) {
       var lbl = iso.slice(5) === '12-31' ? 'New Year’s Eve' : iso.slice(5) === '12-24' ? 'Christmas Eve' :
-        wd === 'Sunday' ? 'Long weekend Sunday · ' + next.name + ' tomorrow' :
-        wd === 'Thursday' ? 'Long weekend Thursday · ' + next.name + ' tomorrow' : 'Night before ' + next.name;
-      return { kind: 'eve', label: lbl + (next.expected ? ' (expected)' : ''), holiday: next, longWeekend: wd === 'Sunday' || wd === 'Thursday' };
+        wd === 'Sunday' ? 'Long weekend Sunday · night before ' + the(next.name) :
+        wd === 'Thursday' ? 'Long weekend Thursday · night before ' + the(next.name) : 'Night before ' + the(next.name);
+      return { kind: 'eve', label: lbl + (next.expected ? UNSURE : ''), holiday: next, longWeekend: wd === 'Sunday' || wd === 'Thursday' };
     }
-    if (on) return { kind: 'holiday', label: 'Public holiday: ' + on.name + (on.expected ? ' (expected — confirm when the AFL draw is out)' : '') + (next ? ' · ' + next.name + ' tomorrow' : ''), holiday: on };
+    if (on) {
+      // Easter Sunday is a holiday and a big night out: there's another day off after it. Christmas Day is just Christmas Day.
+      var moved = on.name.match(/^(.*) holiday$/), eve = !!next && ['Saturday', 'Sunday'].indexOf(weekday(tmr)) < 0 && on.name !== 'Christmas Day';
+      return { kind: 'holiday', label: (moved ? 'Public holiday for ' + moved[1] : 'Public holiday: ' + on.name) + (on.expected ? UNSURE : '') + (eve ? ' · night before ' + the(next.name) : ''), holiday: on, eve: eve };
+    }
     return null;
   }
 
@@ -1625,7 +1635,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   function bigNights() {
     var out = [], t = RL.dayNum(tonight()), dismissed = (store.get('dismissedNights') || '').split(',');
     for (var d = t; d <= t + 90; d++) {
-      var iso = RL.isoFromDayNum(d), n = RL.nightInfo(iso, HO()); if (!n || n.kind !== 'eve') continue;
+      var iso = RL.isoFromDayNum(d), n = RL.nightInfo(iso, HO()); if (!n || n.kind !== 'eve' && !n.eve) continue;
       regular().forEach(function (v) {
         if (dismissed.indexOf(v.code + '|' + iso) >= 0 || isShut(v.code, iso) || D.shifts.some(function (s) { return s.venue === v.code && s.date === iso && alive(s); })) return;
         var days = {}; D.slots.forEach(function (t) { if (t.venue === v.code && t.active !== 'no') days[t.weekday] = 1; });
@@ -1638,7 +1648,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   function bigNightNote() {
     var b = bigNights(); if (!b.length) return '';
     return '<details class="note" id="big"><summary>' + plural(b.length, 'big night') + ' coming up with nothing booked</summary><p class="small muted">Holiday eves and long weekends on nights that venue doesn’t normally open. Opening? Add the usual sets as a draft.</p><ul class="list">' +
-      b.slice(0, 8).map(function (x) { var k = x.venue.code + '|' + x.iso; return '<li class="row spread"><span class="grow"><b>' + esc(RL.prettyDate(x.iso)) + '</b> · ' + esc(x.venue.name) + '<br><span class="small muted">' + esc(x.info.label) + '</span></span><span class="row"><button class="btn" data-addnight="' + esc(k + '|' + x.like) + '">Add ' + esc(x.like) + ' sets</button><button class="btn ghost" data-dismiss="' + esc(k) + '">Not opening</button></span></li>'; }).join('') + '</ul></details>';
+      b.map(function (x) { var k = x.venue.code + '|' + x.iso; return '<li class="row spread"><span class="grow"><b>' + esc(RL.prettyDate(x.iso)) + '</b> · ' + esc(x.venue.name) + '<br><span class="small muted">' + esc(x.info.label) + '</span></span><span class="row"><button class="btn" data-addnight="' + esc(k + '|' + x.like) + '">Add ' + esc(x.like) + ' sets</button><button class="btn ghost" data-dismiss="' + esc(k) + '">Not opening</button></span></li>'; }).join('') + '</ul></details>';
   }
 
   function closeNightSheet() {
@@ -1668,7 +1678,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     var t = tonight(), y = +t.slice(0, 4), tmpl = {}; D.slots.forEach(function (x) { if (x.active !== 'no') tmpl[x.venue + '|' + x.weekday] = 1; });
     var rows = RL.vicHolidays(y, HO()).concat(RL.vicHolidays(y + 1, HO())).filter(function (h) { return h.date >= t && RL.dayNum(h.date) <= RL.dayNum(t) + 180; }).map(function (h) {
       var open = venues.filter(function (v) { return tmpl[v.code + '|' + RL.weekday(h.date)] && !isShut(v.code, h.date); });
-      return open.length ? '<li class="row spread"><span class="grow">' + esc(RL.prettyDate(h.date)) + ' · ' + esc(h.name) + (h.expected ? ' <span class="small muted">(expected)</span>' : '') + '</span><span class="row">' + open.map(function (v) { return '<button class="btn" data-qc="' + esc(v.code + '|' + h.date + '|' + h.name) + '">' + esc(shortVenue(v.code)) + '</button>'; }).join('') + '</span></li>' : '';
+      return open.length ? '<li class="row spread"><span class="grow">' + esc(RL.prettyDate(h.date)) + ' · ' + esc(h.name) + (h.expected ? ' <span class="small muted">(date not final yet)</span>' : '') + '</span><span class="row">' + open.map(function (v) { return '<button class="btn" data-qc="' + esc(v.code + '|' + h.date + '|' + h.name) + '">' + esc(shortVenue(v.code)) + '</button>'; }).join('') + '</span></li>' : '';
     }).join('');
     return rows ? '<section class="block"><h3>Public holidays on your regular nights</h3><p class="small muted">Next six months. Tap a venue to fill in the form above, then check it and close it.</p><ul class="list">' + rows + '</ul></section>' : '';
   }
@@ -1736,7 +1746,7 @@ if (typeof module !== 'undefined') module.exports = RL;
 
   // ---------------------------------------------------------------- one set
   var FAULT_HINT = 'Red ones go on their record in Changes. The rest never do.';
-  var REASON_LABEL = { dropped: 'They pulled out', 'no-show': 'No-show', late: 'Late', 'unapproved swap': 'Swapped without asking', 'left early': 'Left early', 'venue change': 'Venue changed it', 'venue cancelled': 'Venue cancelled', 'my call': 'My call', 'approved swap': 'Swap I agreed to', 'booking fix': 'Fixing a mistake', 'cover arranged': 'Cover sorted', 'new booking': 'New booking' };
+  var REASON_LABEL = { dropped: 'They pulled out', 'no-show': 'No-show', late: 'Late', 'unapproved swap': 'Swapped without asking', 'left early': 'Left early', 'venue change': 'Venue changed it', 'venue cancelled': 'Venue cancelled', 'my call': 'My call', 'approved swap': 'Swap I agreed to', 'booking fix': 'Fixing a mistake', 'cover arranged': 'Cover sorted', 'later start': 'Later start, agreed', 'played on': 'Played on', 'new booking': 'New booking' };
   var reasonName = function (r) { return REASON_LABEL[RL.norm(r)] || r || ''; };
   function reasonChips(title, list, picked) {
     return '<fieldset style="margin-top:18px"><legend>' + esc(title) + '</legend><div class="chips">' + list.map(function (r) { return '<button type="button" class="chip' + (RL.FAULT_REASONS.indexOf(r) >= 0 ? ' fault' : '') + '" data-r="' + r + '" aria-pressed="' + (r === picked) + '">' + esc(reasonName(r)) + '</button>'; }).join('') + '</div>' + (list.some(function (r) { return RL.FAULT_REASONS.indexOf(r) >= 0; }) ? '<p class="small muted">' + FAULT_HINT + '</p>' : '') + '</fieldset>';
@@ -1776,7 +1786,7 @@ if (typeof module !== 'undefined') module.exports = RL;
       '<div class="row">' + (cur ? '<span>Booked: <b>' + esc(curName) + '</b></span>' : '<span class="warn"><b>' + (s.status === 'cover' ? 'Needs cover' : 'Nobody on it yet') + '</b></span>') + (dead ? '<span class="pill">Removed</span>' : live ? (cur ? '<span class="pill ' + (s.status === 'confirmed' ? 'green">Confirmed' : '">Not confirmed yet') + '</span>' : '') : '<span class="pill amber">Draft, only you can see it</span>') + '</div>' +
       (req ? '<div class="note red" style="margin-top:12px"><p><b>' + esc(pname(req.fromId)) + ' can’t make it.</b>' + (req.note ? ' “' + esc(req.note) + '”' : '') + (req.toId ? ' They suggested ' + esc(pname(req.toId)) + '.' : '') + '</p></div>' : '');
     if (dead) { openSheet(RL.prettyDate(s.date), html + '<p class="muted">This set was taken off the roster. To bring the night back, reopen it from the roster, or start the month again to add missing sets.</p>'); return; }
-    html += (cur ? '<div class="acts">' + (live ? '<button class="btn" id="tell">' + ico('copy') + 'Message ' + esc(curName) + '</button>' : '') + (live && s.status !== 'confirmed' ? '<button class="btn" id="conf">' + ico('check') + 'Mark confirmed</button>' : '') + '<button class="btn" data-act="off">Take ' + esc(curName) + ' off</button>' + (live && ph !== 'past' ? '<button class="btn" data-act="cover">Ask for cover</button>' : '') + '</div>' : live && ph !== 'past' ? '<div class="row" style="margin-top:12px"><button class="btn" data-act="cover">Ask for cover</button></div>' : '') +
+    html += (cur ? '<div class="acts">' + (live ? '<button class="btn" id="tell">' + ico('copy') + 'Message ' + esc(curName) + '</button>' : '') + (live && s.status !== 'confirmed' ? '<button class="btn" id="conf">' + ico('check') + 'Mark confirmed</button>' : '') + '<button class="btn" data-act="off">Take ' + esc(curName) + ' off</button>' + (live && ph !== 'past' ? '<button class="btn" data-act="cover">Ask for cover</button>' : '') + (live ? '<button class="btn" id="later">Starting late</button>' : '') + '</div>' : live && ph !== 'past' ? '<div class="row" style="margin-top:12px"><button class="btn" data-act="cover">Ask for cover</button></div>' : '') +
       '<section style="margin-top:22px"><h3>' + (cur ? 'Or put someone else on' : { DJ: 'Who’s spinning?', MC: 'Who’s on the mic?' }[RL.roleGroup(s.role)] || 'Who’s on it?') + '</h3>' + (extras() ? '<p class="small muted">Ranking is switched on in Setup, so each group is ordered by the old scoring.</p>' : '') +
       group('Yes', 'green', g.yes) + group('Maybe: if you’re stuck', 'amber', g.maybe) + (some ? '' : '<p class="muted">Nobody has said yes or maybe for this one.</p>') + group('Haven’t answered', '', g.blank, some && g.blank.length > 3) + group('Said no, booked or not on this list', '', g.other, true) +
       '<label class="f" style="margin-top:18px">Or type any name<input id="typed" autocomplete="off" placeholder="A guest, or anyone not listed"></label><p class="small muted" id="typedhint" role="status"></p></section>' +
@@ -1839,6 +1849,7 @@ if (typeof module !== 'undefined') module.exports = RL;
       };
       if ($('#tell', sh)) $('#tell', sh).onclick = function () { reachOut({ title: 'Message ' + curName, text: bookedText(cur, s), who: [] }); };
       if ($('#conf', sh)) $('#conf', sh).onclick = function () { save(this, 'Saving…', function () { return adm('admin.confirm', { shiftId: s.id }); }, curName + ' marked as confirmed'); };
+      if ($('#later', sh)) $('#later', sh).onclick = function () { lateSheet(s); };
       $('#edit', sh).onclick = function () {
         var st = $('#st', sh).value, en = $('#en', sh).value;
         var odd = RL.timesProblem(st, en); if (odd) return toast(odd, true);
@@ -1851,6 +1862,42 @@ if (typeof module !== 'undefined') module.exports = RL;
     }, true);
   }
 
+  /** Somebody starts later than planned and the DJ before plays on: both sets move together, so the hours stay right. */
+  function lateSheet(s) {
+    var id = s.id, name = pname(s.personId), was = RL.toMin(s.start), before = D.shifts.filter(function (x) { return x.id !== id && alive(x) && x.personId && x.published && x.venue === s.venue && x.date === s.date && (x.eventId || '') === (s.eventId || '') && (x.room || '') === (s.room || '') && RL.roleGroup(x.role) === RL.roleGroup(s.role) && RL.toMin(x.end) === was && was != null; })[0];
+    var prev = before ? before.personId === s.personId ? null : before : null, pn = prev ? pname(prev.personId) : '', mins = 15, why = null, len = RL.hours(s) * 60, past = RL.phase(s, nowMin()) === 'past';
+    var at = function () { return RL.fmtMin((was + mins) % 1440); };
+    if (was == null) return toast('Set a start time for this one first.', true);
+    openSheet(name + ' is starting late', '<p style="margin-top:0"><b>' + esc(placeOf(s)) + '</b> · ' + esc(RL.prettyDate(s.date)) + ', ' + esc(timeRange(s)) + '</p><fieldset><legend>How late?</legend><div class="chips">' + [10, 15, 20, 30, 45].filter(function (m) { return m < len; }).map(function (m) { return '<button type="button" class="chip" data-min="' + m + '" aria-pressed="' + (m === mins) + '">' + m + ' min</button>'; }).join('') + '</div><label class="f" style="margin-top:12px">New start time<input id="lt" type="time" value="' + at() + '"></label></fieldset>' +
+      (prev ? '<label class="tick" style="margin-top:12px"><input type="checkbox" id="on" checked> <span>' + esc(pn) + ' plays on until then</span></label>' : '<p class="small muted" style="margin-top:12px">Nobody plays right before this set, so only ' + esc(name) + '’s time changes.</p>') +
+      '<fieldset style="margin-top:18px"><legend>Did you agree to it?</legend><div class="chips"><button type="button" class="chip" data-why="later start" aria-pressed="false">Yes, they asked first</button><button type="button" class="chip fault" data-why="late" aria-pressed="false">No, they turned up late</button></div><p class="small muted">Turning up late goes on their record. Agreed ones don’t.</p></fieldset>' +
+      '<div class="sheet-foot"><p id="sum" class="small" role="status"></p><button class="btn go wide" id="save" disabled>Say if you agreed to it</button></div>', function (sh) {
+      var go = $('#save', sh), on = function () { return !!(prev && $('#on', sh).checked); };
+      var draw = function () {
+        var bad = !(mins > 0 && mins < len); $$('[data-min]', sh).forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.min === mins)); }); $$('[data-why]', sh).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.why === why)); });
+        $('#sum', sh).textContent = bad ? 'Pick a time between ' + RL.prettyTime(s.start) + ' and ' + RL.prettyTime(s.end) + '.' : (on() ? pn + ' ' + RL.prettyTime(prev.start) + '–' + RL.prettyTime(at()) + ', then ' : '') + name + ' ' + RL.prettyTime(at()) + '–' + (s.end ? RL.prettyTime(s.end) : 'close');
+        go.disabled = bad || !why; go.textContent = bad ? 'Pick a time' : !why ? 'Say if you agreed to it' : on() ? 'Save both sets' : 'Save';
+      };
+      $$('[data-min]', sh).forEach(function (b) { b.onclick = function () { mins = +b.dataset.min; $('#lt', sh).value = at(); sh._dirty = true; draw(); }; });
+      $$('[data-why]', sh).forEach(function (b) { b.onclick = function () { why = b.dataset.why; sh._dirty = true; draw(); }; });
+      $('#lt', sh).oninput = function () { var v = RL.toMin(this.value); mins = v == null ? 0 : (v - was + 1440) % 1440; sh._dirty = true; draw(); };
+      if (prev) $('#on', sh).onchange = draw;
+      go.onclick = function () {
+        var to = at(), both = on(), done = '', put = function (r) { var i = D.shifts.map(function (x) { return x.id; }).indexOf(r.shift.id); if (i >= 0) D.shifts[i] = r.shift; return r; };
+        // Already on their record for this set? Fixing the time again doesn't count it twice.
+        var logged = why === 'late' && D.log.some(function (l) { return l.shiftId === id && l.faultPersonId === s.personId && RL.norm(l.reason) === 'late'; });
+        run(go, 'Saving…', function () {
+          return (both ? adm('admin.saveShift', { shift: { id: prev.id, end: to, reason: 'played on' } }).then(function (r) { put(r); done = pn; return prev.actualEnd && RL.toMin(prev.actualEnd) === was ? adm('admin.setEnd', { shiftId: prev.id, actualEnd: to }).then(put) : r; }) : Promise.resolve())
+            .then(function () { return adm('admin.saveShift', { shift: { id: id, start: to, reason: logged ? 'booking fix' : why } }); }).then(put)
+            .catch(function (e) { if (done) e = new Error(done + '’s new finish is saved, but ' + name + '’s start isn’t yet. Tap Save again. (' + e.message + ')'); throw e; });
+        }).then(function (r) {
+          if (!r) return; closeSheet(true); toast(name + ' starts at ' + RL.prettyTime(to) + (both ? ', ' + pn + ' plays on' : ''));
+          landed(r); if (!past) reachOut({ title: 'Let them know', intro: 'Both sets are updated on the roster. Nothing has been sent.'.replace('Both sets are', both ? 'Both sets are' : 'The set is'), text: 'Quick change 🎧 ' + placeOf(s) + ', ' + RL.prettyDate(s.date) + '\n' + (both ? pn + ' plays on until ' + RL.prettyTime(to) + '\n' : '') + name + ' starts at ' + RL.prettyTime(to), who: [] });
+        }).catch(fail);
+      };
+      draw();
+    });
+  }
   function coverSheet(s, names, off, ids) {
     reachOut({ title: 'Find cover', intro: (off ? esc(off) + ' is off. ' : '') + (names.length ? '<b>Free then:</b> ' + nameList(names) + '. They said yes or maybe, or haven’t answered.' : 'Nobody on the list is free then. Try the group chat.'),
       text: 'Cover needed 🆘\n' + placeOf(s) + '\n' + setLine(s) + '\n\nWho can jump on? First to message me gets it.', who: names,
@@ -2091,6 +2138,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     var quiet = D.people.filter(function (p) { return p.status === 'active' && !who.some(function (x) { return x.id === p.id; }) && D.access.some(function (a) { return a.personId === p.id && a.allowed !== 'no' && (statVenue === 'all' ? regular().some(function (v) { return v.code === a.venue; }) : a.venue === statVenue); }); }).map(function (p) { return p.name; }).sort(az);
     var chip = function (k, v, label, on) { return '<button class="chip" data-' + k + '="' + v + '" aria-pressed="' + on + '">' + esc(label) + '</button>'; };
     var asked = bySet(rows).filter(function (l) { return sumUp(l).asked; });
+    var z = function (n, bad) { return n ? bad ? '<span class="warn">' + n + '</span>' : n : '<span class="muted">0</span>'; }, byDays = function (t) { return plural(Math.max(1, Math.round(t.days / t.late)), 'day'); };
     var card = function (big, label, small) { return '<div class="stat"><b>' + big + '</b><span>' + label + '</span><small>' + small + '</small></div>'; };
     var span = P.months.length ? (P.months.length === 1 ? monthName(P.months[0]) : monthOnly(P.months[0]) + (P.months[0].slice(0, 4) === P.months[P.months.length - 1].slice(0, 4) ? '' : ' ' + P.months[0].slice(0, 4)) + ' to ' + monthName(P.months[P.months.length - 1])) : '';
     main.innerHTML = '<div class="bar"><h1>Stats</h1>' + (rows.length ? '<button class="btn" id="csv">Download for Excel</button>' : '') + '</div>' +
@@ -2098,15 +2146,17 @@ if (typeof module !== 'undefined') module.exports = RL;
       (!who.length ? '<div class="empty"><p><b>Nothing to count yet</b></p><p class="muted">This fills up as DJs send availability and play sets.</p></div>' :
         '<p class="muted" style="margin-top:12px">' + esc(span) + '. Just the facts, A to Z. DJs never see this page.</p>' +
         (rows.some(function (r) { return r.what === 'set' && r.venue !== 'EVENTS' && !r.day; }) ? '<div class="note amber"><p><b>Fridays and Saturdays are mixed together for now.</b></p><p>To split sets by night, paste the newest code into the roster sheet, then run “Bring in past stats” again.</p></div>' : '') +
-        '<div class="stats">' + card(pct(all.free, all.asked), 'free on average', pct(all.yes, all.asked) + ' yes, ' + pct(all.maybe, all.asked) + ' maybe') + card(pct(all.months - all.late - all.none, all.months), 'sent on time', plural(all.late, 'time') + ' late') + card(all.none, 'no reply', 'out of ' + plural(all.months, 'ask')) + card(all.cover, 'asked for cover', all.short + ' with under 3 days to go') + '</div>' +
-        '<section class="block"><h2>DJs</h2><p class="muted small">Tap a name for their set times and month by month.</p>' + wide('DJs', '<tr><th>Who</th><th>Free</th><th class="r">Sets</th><th class="r">Late</th><th class="r">No reply</th><th class="r">Cover</th></tr>' + who.map(function (x) {
-          var t = x.t, z = function (n, bad) { return n ? bad ? '<span class="warn">' + n + '</span>' : n : '<span class="muted">0</span>'; };
-          return '<tr><td><button class="btn ghost name" data-dj="' + esc(x.id) + '">' + esc(x.name) + '</button></td><td class="free">' + pct(t.free, t.asked) + freeBar(t) + '</td><td class="r">' + z(t.played) + '</td><td class="r">' + z(t.late, 1) + '</td><td class="r">' + z(t.none, 1) + '</td><td class="r">' + z(t.cover, 1) + '</td></tr>';
+        '<div class="stats">' + card(pct(all.free, all.asked), 'free on average', pct(all.yes, all.asked) + ' yes, ' + pct(all.maybe, all.asked) + ' maybe') + card(pct(all.months - all.late - all.none, all.months), 'sent availability on time', plural(all.late, 'time') + ' late' + (all.late ? ', usually by ' + byDays(all) : '')) + card(all.none, 'never sent it', 'out of ' + plural(all.months, 'ask')) + card(all.cover, 'asked for cover', all.short + ' with under 3 days to go') + '</div>' +
+        '<section class="block"><h2>DJs</h2><p class="muted small">Tap a name for their set times and month by month.</p>' + wide('DJs', '<tr><th>Who</th><th>Free</th><th class="r">Sets</th></tr>' + who.map(function (x) {
+          var t = x.t;
+          return '<tr><td><button class="btn ghost name" data-dj="' + esc(x.id) + '">' + esc(x.name) + '</button></td><td class="free">' + pct(t.free, t.asked) + freeBar(t) + '</td><td class="r">' + z(t.played) + '</td></tr>';
         }).join('')) + (quiet.length ? '<p class="small muted" style="margin-top:10px">No numbers yet: ' + nameList(quiet) + '.</p>' : '') + '</section>' +
+        sendingHtml(who, rows, z, byDays) +
         (function () {
           var known = who.map(function (x) { return { id: x.id, name: x.name, f: taste(g.by[x.id]) }; }).filter(function (x) { return x.f.enough; });
           return known.length ? '<section class="block"><h2>What they favour</h2><p class="muted small">Next to their own average. The % is how often they’re free for it.</p>' + wide('What they favour', '<tr><th>Who</th><th>Favours</th><th>Favours least</th></tr>' + known.map(function (x) { return '<tr><td><button class="btn ghost name" data-dj="' + esc(x.id) + '">' + esc(x.name) + '</button></td><td>' + tasteCell(x.f.most, x.f.solo) + '</td><td>' + tasteCell(x.f.least, x.f.solo) + '</td></tr>'; }).join('')) + '</section>' : '';
         })() +
+        turningUpHtml(who, z) +
         '<section class="block"><h2>Set times</h2><p class="muted small">Which sets the crew go for, and which they don’t. Tap one to see who.</p>' + wide('Set times', '<tr><th>Set</th><th>Free</th><th class="r">DJs free each night</th></tr>' + asked.map(function (l, i) {
           var t = sumUp(l), m = groupBy(l, function (r) { return r.month + r.day + r.start; }), nights = m.keys.reduce(function (n, k) { return n + Math.max.apply(null, m.by[k].map(function (r) { return r.asked; })); }, 0);
           return '<tr><td><button class="btn ghost name" data-set="' + i + '">' + esc(setName(l[0])) + '</button></td><td class="free">' + pct(t.free, t.asked) + freeBar(t) + '</td><td class="r">' + (t.free / nights).toFixed(1) + '</td></tr>';
@@ -2115,12 +2165,28 @@ if (typeof module !== 'undefined') module.exports = RL;
     each('span', function (v) { statSpan = v; again('[data-span="' + v + '"]'); }); each('sv', function (v) { statVenue = v; again('[data-sv="' + v + '"]'); }); each('dj', function (v) { djStats(v, span); }); each('set', function (v) { setStats(asked[+v], span); });
     if ($('#csv', main)) $('#csv', main).onclick = function () {
       var head = ['Month', 'Who', 'Venue', 'Night', 'Set', 'Asked', 'Yes', 'Maybe', 'No', 'Blank', 'Played'], cell = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v) && isNaN(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-      var sets = rows.filter(function (r) { return r.what === 'set'; }).map(function (r) { return [r.month, pname(r.personId), shortVenue(r.venue), r.day, r.start ? timeRange(r) : '', r.asked, r.yes, r.maybe, r.no, r.asked - r.yes - r.maybe - r.no, r.played]; }), sum = who.map(function (x) { var t = x.t; return [x.name, pct(t.free, t.asked), pct(t.yes, t.asked), pct(t.maybe, t.asked), t.played, t.months, t.late, t.none, t.cover, t.short, t.step, t.noshow, t.lateSet]; });
-      saveFile('dj-stats.csv', 'text/csv', '\ufeff' + [['Who', 'Free', 'Yes', 'Maybe', 'Sets played', 'Months asked', 'Sent late', 'No reply', 'Asked for cover', 'Under 3 days’ notice', 'Stepped in', 'No-shows', 'Late to a set']].concat(sum, [[]], [head], sets).map(function (l) { return l.map(cell).join(','); }).join('\r\n'));
+      var sets = rows.filter(function (r) { return r.what === 'set'; }).map(function (r) { return [r.month, pname(r.personId), shortVenue(r.venue), r.day, r.start ? timeRange(r) : '', r.asked, r.yes, r.maybe, r.no, r.asked - r.yes - r.maybe - r.no, r.played]; }), sum = who.map(function (x) { var t = x.t; return [x.name, pct(t.free, t.asked), pct(t.yes, t.asked), pct(t.maybe, t.asked), t.played, t.months, t.late, t.late ? Math.round(10 * t.days / t.late) / 10 : 0, t.none, t.cover, t.short, t.step, t.noshow, t.lateSet]; });
+      saveFile('dj-stats.csv', 'text/csv', '\ufeff' + [['Who', 'Free', 'Yes', 'Maybe', 'Sets played', 'Months asked', 'Availability sent late', 'Days late on average', 'Never sent', 'Asked for cover', 'Under 3 days’ notice', 'Stepped in', 'No-shows', 'Late to a set']].concat(sum, [[]], [head], sets).map(function (l) { return l.map(cell).join(','); }).join('\r\n'));
     };
   }
+  var dueDay = function () { return (D.deadlineDay || 25) + 'th'; };
+  /** Next month's availability: who sends it on time, and when the last of it came in. */
+  function sendingHtml(who, rows, z, byDays) {
+    var list = who.filter(function (x) { return x.t.months; }), mon = groupBy(rows.filter(function (r) { return r.what === 'reply'; }), function (r) { return r.month; }); if (!list.length) return '';
+    return '<section class="block"><h2>Sending availability</h2><p class="muted small">Due by the ' + dueDay() + ' of the month before.</p>' + wide('Sending availability', '<tr><th>Who</th><th class="r">On time</th><th class="r">Late</th><th class="r">Usually by</th><th class="r">Never sent</th></tr>' + list.map(function (x) {
+      var t = x.t; return '<tr><td><button class="btn ghost name" data-dj="' + esc(x.id) + '">' + esc(x.name) + '</button></td><td class="r">' + (t.months - t.late - t.none) + ' of ' + t.months + '</td><td class="r">' + z(t.late, 1) + '</td><td class="r">' + (t.late ? byDays(t) : '<span class="muted">–</span>') + '</td><td class="r">' + z(t.none, 1) + '</td></tr>';
+    }).join('')) + '<h3 style="margin-top:22px">When you had it all</h3>' + wide('When you had it all', '<tr><th>For</th><th class="r">On time</th><th class="r">Late</th><th>Last one came in</th></tr>' + mon.keys.sort().reverse().map(function (m) {
+      var l = mon.by[m], t = sumUp(l), most = l.reduce(function (n, r) { return Math.max(n, r.days); }, 0), last = RL.isoFromDayNum(RL.dayNum(RL.availDeadline(m, D.deadlineDay || 25).date) + most), never = l.filter(function (r) { return !r.yes; }).map(function (r) { return pname(r.personId); }).sort(az);
+      return '<tr><td>' + esc(monthOnly(m).slice(0, 3) + ' ' + m.slice(2, 4)) + '</td><td class="r">' + (t.months - t.late - t.none) + '</td><td class="r">' + z(t.late, 1) + '</td><td>' + (t.months === t.none ? '<span class="muted">–</span>' : most ? '<span class="warn">' + esc(RL.prettyDate(last)) + '</span> <span class="muted small nw">' + plural(most, 'day') + ' late</span>' : '<span class="good">On time</span>') + (never.length ? '<br><span class="small bad">Never: ' + nameList(never) + '</span>' : '') + '</td></tr>';
+    }).join('')) + '</section>';
+  }
+  /** On the night. Only people with something to show, so a clean record stays off the page. */
+  function turningUpHtml(who, z) {
+    var list = who.filter(function (x) { var t = x.t; return t.cover || t.lateSet || t.noshow || t.step; });
+    return '<section class="block"><h2>Turning up</h2><p class="muted small">To log someone turning up late, open the set and tap Starting late.</p>' + (list.length ? wide('Turning up', '<tr><th>Who</th><th class="r">Asked for cover</th><th class="r">Late to a set</th><th class="r">No-shows</th><th class="r">Stepped in</th></tr>' + list.map(function (x) { var t = x.t; return '<tr><td><button class="btn ghost name" data-dj="' + esc(x.id) + '">' + esc(x.name) + '</button></td><td class="r">' + z(t.cover, 1) + '</td><td class="r">' + z(t.lateSet, 1) + '</td><td class="r">' + z(t.noshow, 1) + '</td><td class="r">' + z(t.step) + '</td></tr>'; }).join('')) : '<p class="muted">Nothing logged in this time.</p>') + '</section>';
+  }
   function statNotes() {
-    return '<details class="block"><summary>How it’s counted</summary><div class="small muted"><p><b>Free</b> is every Yes or Maybe, out of all the sets they were asked about. Months they didn’t send aren’t in it, they’re under No reply.</p><p><b>Late</b> means after the ' + (D.deadlineDay || 25) + 'th of the month before. <b>No reply</b> means the month started without it.</p><p><b>Cover</b> is each time they couldn’t make a set they were on, whether they told the site or told you.</p><p><b>Favours</b> is any set they’re at least 10 points keener on than their own average, and <b>Favours least</b> is 10 or more below it. A Maybe counts as half a Yes. Sets they’ve been asked about fewer than 4 times are left out. Sat 12am means late on Saturday night.</p><p><b>DJs free each night</b> is how many people, on average, said Yes or Maybe to that set.</p></div></details>';
+    return '<details class="block"><summary>How it’s counted</summary><div class="small muted"><p><b>Free</b> is every Yes or Maybe, out of all the sets they were asked about. Months they didn’t send aren’t in it.</p><p><b>Sending availability:</b> late means it came after the ' + dueDay() + ' of the month before. Never sent means the month started without it.</p><p><b>Late to a set</b> is only what you log. The old sheets never kept it, so it starts from now.</p><p><b>Cover</b> is each time they couldn’t make a set they were on, whether they told the site or told you.</p><p><b>Favours</b> is any set they’re at least 10 points keener on than their own average, and <b>Favours least</b> is 10 or more below it. A Maybe counts as half a Yes. Sets they’ve been asked about fewer than 4 times are left out. Sat 12am means late on Saturday night.</p><p><b>DJs free each night</b> is how many people, on average, said Yes or Maybe to that set.</p></div></details>';
   }
   function setStats(l, span) {
     var g = groupBy(l, function (r) { return r.personId; }), t = sumUp(l), who = g.keys.map(function (id) { return { id: id, name: pname(id), t: sumUp(g.by[id]) }; }).filter(function (x) { return x.t.asked; }).sort(function (a, b) { return az(a.name, b.name); });
@@ -2134,7 +2200,7 @@ if (typeof module !== 'undefined') module.exports = RL;
       (t.asked ? '<p style="margin-bottom:6px"><b style="font-size:21px">Free ' + pct(t.free, t.asked) + '</b> of the time <span class="muted">(' + t.free + ' of ' + plural(t.asked, 'set') + ')</span></p>' + freeBar(t) + '<p class="small muted" style="margin-top:6px"><span class="good">' + pct(t.yes, t.asked) + ' yes</span> · <span class="warn">' + pct(t.maybe, t.asked) + ' maybe</span> · ' + pct(t.no, t.asked) + ' no' + (t.blank ? ' · ' + pct(t.blank, t.asked) + ' left blank' : '') + '</p>' : '<p class="muted">They haven’t sent availability in this time.</p>') +
       (f.enough ? '<div class="grid2" style="margin-top:22px">' + [['Favours', f.most], ['Favours least', f.least]].map(function (x) { return '<div><h3>' + x[0] + '</h3>' + (x[1].length ? '<ul class="favs">' + x[1].map(function (y) { return '<li><b>' + pct(y.t.free, y.t.asked) + '</b> ' + esc(setName(y.l[0], true)) + '</li>'; }).join('') + '</ul>' : '<p class="muted" style="margin:0">Nothing stands out</p>') + '</div>'; }).join('') + '</div>' : '') +
       (sets.length ? '<h3 style="margin-top:22px">By set time</h3>' + wide('By set time', '<tr><th>Set</th><th>Free</th><th class="r">Played</th><th class="r">Of their sets</th></tr>' + sets.map(function (l) { var x = sumUp(l); return '<tr><td>' + esc(setName(l[0])) + '</td><td class="free">' + pct(x.free, x.asked) + freeBar(x) + '</td><td class="r">' + x.played + '</td><td class="r">' + pct(x.played, t.played) + '</td></tr>'; }).join('')) : '') +
-      '<h3 style="margin-top:22px">Month by month</h3>' + wide('Month by month', '<tr><th>Month</th><th>Free</th><th>Sent</th><th class="r">Played</th></tr>' + mon.keys.sort().reverse().map(function (m) {
+      '<h3 style="margin-top:22px">Month by month</h3>' + (t.months ? '<p class="small muted">Sent availability on time ' + (t.months - t.late - t.none) + ' of ' + plural(t.months, 'time') + (t.late ? ', usually ' + plural(Math.max(1, Math.round(t.days / t.late)), 'day') + ' late when it’s late' : '') + '.</p>' : '') + wide('Month by month', '<tr><th>Month</th><th>Free</th><th>Sent it</th><th class="r">Played</th></tr>' + mon.keys.sort().reverse().map(function (m) {
         var x = sumUp(mon.by[m]); return '<tr><td>' + esc(monthOnly(m).slice(0, 3) + ' ' + m.slice(2, 4)) + '</td><td class="free">' + pct(x.free, x.asked) + freeBar(x) + '</td><td>' + (!x.months ? '<span class="muted">–</span>' : x.none ? '<span class="bad">No reply</span>' : x.late ? '<span class="warn">' + plural(x.days, 'day') + ' late</span>' : '<span class="good">On time</span>') + '</td><td class="r">' + x.played + '</td></tr>';
       }).join('')) +
       '<h3 style="margin-top:22px">Turning up</h3><ul class="list card" style="margin-top:10px">' + line(t.cover, 'Asked for cover' + (t.cover ? ' <span class="muted small">(' + t.short + ' with under 3 days to go)</span>' : '')) + line(t.step, 'Stepped in for someone else') + line(t.noshow, 'No-shows') + line(t.lateSet, 'Late to a set') + '</ul>' +
@@ -2144,7 +2210,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   // ---------------------------------------------------------------- changes tab
   function deskLog(main) {
     var ctx = rctx(), facts = D.people.map(function (p) { return Object.assign({ name: p.name }, RL.reliability(p.id, ctx.log, ctx.nowLocalMin)); }).filter(function (r) { return r.score > 0; }).sort(function (a, b) { return az(a.name, b.name); });
-    var what = function (l) { var a = esc(l.from), b = esc(l.to); return { replace: a + ' swapped for ' + b, assign: b + ' booked', remove: a + ' taken off', drop: a + ' pulled out', 'finish time': b + ' finish time', edit: 'Times or details changed', 'add slot': 'Set added', 'cancel slot': 'Set removed' + (a ? ' (was ' + a + ')' : ''), 'confirmed by you': 'You confirmed ' + b, publish: 'Published', 'generate month': 'Month started', 'event moved': 'Event date changed' }[l.action] || esc(l.action) + (l.to || l.from ? ': ' + esc(l.to || l.from) : ''); };
+    var what = function (l) { var a = esc(l.from), b = esc(l.to); return { replace: a + ' swapped for ' + b, assign: b + ' booked', remove: a + ' taken off', drop: a + ' pulled out', 'finish time': b + ' finish time', edit: b ? b + ': times or details changed' : 'Times or details changed', 'add slot': 'Set added', 'cancel slot': 'Set removed' + (a ? ' (was ' + a + ')' : ''), 'confirmed by you': 'You confirmed ' + b, publish: 'Published', 'generate month': 'Month started', 'event moved': 'Event date changed' }[l.action] || esc(l.action) + (l.to || l.from ? ': ' + esc(l.to || l.from) : ''); };
     main.innerHTML = '<h1>Changes</h1><p class="muted">Every change to a published set, and why. Draft changes aren’t recorded.</p>' +
       (D.log.length ? '<label class="f" style="margin-top:14px">Search<input id="q" type="search" placeholder="Name, venue or reason"></label>' + '<ul class="list card" id="lg" style="margin-top:12px">' + D.log.slice().reverse().map(function (l) {
         var at = String(l.when || '').split(' '), why = l.reason && l.reason !== 'new booking' ? '<span class="pill ' + (l.fault === 'DJ' ? 'red' : '') + '">' + esc(reasonName(l.reason)) + '</span>' : l.action === 'manual edit' ? '<span class="pill amber">No reason given</span>' : '';
@@ -2317,7 +2383,7 @@ if (typeof module !== 'undefined') module.exports = RL;
       $('#fresh').onclick = function () { run(this, 'Checking…', function () { return meReload(); }).then(function (r) { if (r) toast('Up to date ✅'); }); };
       return ({ sets: meSets, avail: meAvail, profile: meProfile }[tab] || meSets)(main);
     }
-    api('me.get', { t: t }).then(function (r) { ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); store.set('me', t); route_(); }).catch(function (e) {
+    api('me.get', { t: t }).then(function (r) { ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); store.set('me', t); keepMine(); route_(); }).catch(function (e) {
       if (/in the queue/i.test(e.message)) { // signed up, waiting for the OK: not an error
         main = shell('My roster', '', '<div class="empty"><h1>You’re in the queue 🙌</h1><p class="muted" style="margin-top:8px">Buttons just needs to give you the OK. Your gigs will show up right here after that.</p><button class="btn" id="again" style="margin-top:14px">Check again</button></div>');
         $('#again', main).onclick = function () { route_(); }; return;
@@ -2330,9 +2396,11 @@ if (typeof module !== 'undefined') module.exports = RL;
     var main = shell('My roster', '', '<form class="card stack narrow" id="lf"><h1>Who’s this? 👀</h1><p class="muted">Tap the personal link Buttons sent you, or paste it here. Do it once and this phone remembers you.</p><label class="f">Your roster link<input id="lk" autocomplete="off" required></label><button class="btn go">Open my page</button><p class="small muted">Can’t find it? Ask Buttons for a fresh one. New here? <a href="#/join">Jump on the roster</a></p></form>');
     $('#lf', main).onsubmit = function (e) { e.preventDefault(); var v = $('#lk', main).value.trim(), m = v.match(/[?&]t=([^&\s]+)/); location.hash = '#/me?t=' + (m ? m[1] : encodeURIComponent(v)); };
   }
-  function forgetMe() { store.set('me', ''); ME = null; if (location.hash === '#/me') route_(); else location.hash = '#/me'; }
+  /** Which venues are theirs, so the line-up page on this phone sticks to those. */
+  function keepMine() { store.set('mine', JSON.stringify({ v: ME.venues.map(function (v) { return v.code; }), n: ME.person.name })); }
+  function forgetMe() { store.set('me', ''); store.set('mine', ''); ME = null; if (location.hash === '#/me') route_(); else location.hash = '#/me'; }
   function meApi(action, body) { return api(action, Object.assign({ t: ME.t }, body)); }
-  function meReload() { var t = ME.t; return api('me.get', { t: t }).then(function (r) { ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); var y = window.scrollY; route_(); window.scrollTo(0, y); return true; }); }
+  function meReload() { var t = ME.t; return api('me.get', { t: t }).then(function (r) { ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); keepMine(); var y = window.scrollY; route_(); window.scrollTo(0, y); return true; }); }
   function meSave(btn, label, job, msg) { return run(btn, label, job).then(function (r) { if (!r) return; closeSheet(true); toast(msg); return meReload().catch(savedOnly); }).catch(fail); }
   // Back from WhatsApp after a while? Quietly get the latest sets (never while something is being filled in).
   document.addEventListener('visibilitychange', function () { if (!document.hidden && ME && Date.now() - meSeen > 3e5 && !$('.sheet') && $('.hey')) meReload().catch(function () { /* the stamp still shows how old it is */ }); });
@@ -2382,7 +2450,7 @@ if (typeof module !== 'undefined') module.exports = RL;
       (rest.length ? '<section class="block"><h2>Still to come</h2><ul class="list card" style="margin-top:10px">' + rest.map(gig).join('') + '</ul></section>' : '') +
       (up.length ? '<div class="row" style="margin-top:16px">' + (DEMO && FRAMED ? '' : '<button class="btn" id="ics">' + ico('cal') + 'All my gigs for Apple Calendar</button>') + (up.some(function (s) { return ['LKF', 'DISC'].indexOf(s.venue) >= 0; }) ? '<button class="btn" id="promo">Make my promo pic</button>' : '') + '</div>' : '') +
       (ask.length > 1 ? '<details class="block" id="older"><summary>Older sets to tick off (' + (ask.length - 1) + ')</summary>' + ask.slice(0, -1).reverse().map(how).join('') + '</details>' : '') +
-      (past.length ? '<details class="block"><summary>In the bag this month (' + past.length + ')</summary><ul class="list card">' + past.reverse().map(function (s) { return '<li>' + esc(RL.prettyDate(s.date)) + ' · ' + esc(gigPlace(s)) + ' · ' + esc(RL.prettyTime(s.start)) + '–' + esc(s.actualEnd || s.end ? RL.prettyTime(s.actualEnd || s.end) : 'close') + '</li>'; }).join('') + '</ul></details>' : '') + '<p class="how"><button class="btn ghost" id="how">How it works 🎧</button></p></div>';
+      (past.length ? '<details class="block"><summary>In the bag this month (' + past.length + ')</summary><ul class="list card">' + past.reverse().map(function (s) { return '<li>' + esc(RL.prettyDate(s.date)) + ' · ' + esc(gigPlace(s)) + ' · ' + esc(RL.prettyTime(s.start)) + '–' + esc(s.actualEnd || s.end ? RL.prettyTime(s.actualEnd || s.end) : 'close') + '</li>'; }).join('') + '</ul></details>' : '') + '<p class="how"><a class="btn ghost" href="#/?my=1">Full line-up 📅</a><button class="btn ghost" id="how">How it works 🎧</button></p></div>';
     var byId = function (id) { return ME.shifts.filter(function (x) { return x.id === id; })[0]; }, each = function (k, fn) { $$('[data-' + k + ']', main).forEach(function (b) { b.onclick = function () { fn(b, b.dataset[k]); }; }); };
     $('#notme', main).onclick = function () { openSheet('Not ' + ME.person.name + '?', '<p>This phone will forget this page. You’ll need your own link to get back in.</p><div class="row" style="margin-top:14px"><button class="btn go" id="y">Switch</button><button class="btn" id="n">Stay here</button></div>', function (sh) { $('#y', sh).onclick = function () { closeSheet(true); forgetMe(); }; $('#n', sh).onclick = function () { closeSheet(true); }; }); };
     each('c', function (b, id) { meSave(b, 'Confirming…', function () { return meApi('me.confirm', { shiftId: id }); }, 'You’re in ✅ See you there'); });
@@ -2586,9 +2654,16 @@ if (typeof module !== 'undefined') module.exports = RL;
     var main = shell('Who’s spinning?', '', loading('Cueing up the line-up…'), null, true);
     api('public.roster', {}).then(function (r) {
       r.venues.forEach(function (v) { lineNames[v.code] = v.name; });
+      // A DJ sees their own venues, and an event only if they're on it. The owner sees the lot.
+      var me = store.get('me') && (DEMO ? parseHash().q.my : !store.get('key')) ? store.json('mine') : null, own = !!(me && me.v);
+      if (own) {
+        var evs = {}; r.lineup.forEach(function (x) { if (x.venue === 'EVENTS' && x.name === me.n) evs[x.date + '|' + x.event] = 1; });
+        r.lineup = r.lineup.filter(function (x) { return x.venue === 'EVENTS' ? evs[x.date + '|' + x.event] : me.v.indexOf(x.venue) >= 0; }); r.closures = r.closures.filter(function (c) { return c.venue === '*' || me.v.indexOf(c.venue) >= 0; });
+        r.venues = r.venues.filter(function (v) { return me.v.indexOf(v.code) >= 0 || v.code === 'EVENTS' && Object.keys(evs).length; }); if (!r.venues.some(function (v) { return v.code === pubVenue; })) pubVenue = '';
+      }
       var draw = function () {
         var f = function (x) { return !pubVenue || x.venue === pubVenue; };
-        main.innerHTML = '<h1>Who’s spinning?</h1><div class="chips" role="group" aria-label="Venue" style="margin-top:14px"><button class="chip" data-v="" aria-pressed="' + !pubVenue + '">All</button>' + r.venues.map(function (v) { return '<button class="chip" data-v="' + esc(v.code) + '" aria-pressed="' + (pubVenue === v.code) + '">' + esc(shortVenue(v.code)) + '</button>'; }).join('') + '</div>' + lineupHtml(r.lineup.filter(f), r.closures.filter(f), true) + '<p class="muted" style="margin-top:32px">On the decks yourself? <a href="#/join">Jump on the roster</a>, or <a href="#/me">open your page</a>.' + (store.get('key') ? ' <a href="#/desk">Open the desk</a>.' : '') + '</p>';
+        main.innerHTML = '<h1>Who’s spinning?</h1>' + (own ? '<p class="muted">Just the spots you play.</p>' : '') + (own && r.venues.length < 2 ? '' : '<div class="chips" role="group" aria-label="Venue" style="margin-top:14px"><button class="chip" data-v="" aria-pressed="' + !pubVenue + '">All</button>' + r.venues.map(function (v) { return '<button class="chip" data-v="' + esc(v.code) + '" aria-pressed="' + (pubVenue === v.code) + '">' + esc(shortVenue(v.code)) + '</button>'; }).join('') + '</div>') + lineupHtml(r.lineup.filter(f), r.closures.filter(f), true) + (own ? '<p style="margin-top:32px"><a class="btn" href="#/me">Back to my gigs</a></p>' : '<p class="muted" style="margin-top:32px">On the decks yourself? <a href="#/join">Jump on the roster</a>, or <a href="#/me">open your page</a>.' + (store.get('key') ? ' <a href="#/desk">Open the desk</a>.' : '') + '</p>');
         $$('[data-v]', main).forEach(function (b) { b.onclick = function () { pubVenue = b.dataset.v; draw(); $('[data-v="' + pubVenue + '"]', main).focus({ preventScroll: true }); }; });
       }; draw();
     }).catch(function (e) { loadFail(main, e, publicView); });
