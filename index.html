@@ -249,9 +249,9 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 
 /* loading: a record on the deck. The wait shows after a blink, so quick pages never flash it */
 .loading { display: grid; justify-items: center; padding: clamp(28px, 11vh, 110px) 0 40px; text-align: center; animation: fade .2s .15s both; } .loading p { margin: 0; font-weight: 600; }
-.deck { position: relative; width: 132px; height: 132px; margin-bottom: 20px; } .deck svg { position: absolute; display: block; } .deck .disc { inset: 8px 16px 8px 0; width: 116px; height: 116px; will-change: transform; animation: spin 1.8s linear infinite; } .deck .arm { inset: 0; width: 132px; height: 132px; transform-origin: 91% 9%; animation: drop .7s .25s cubic-bezier(.16, 1, .3, 1) both; }
+.deck { position: relative; width: 132px; height: 132px; margin-bottom: 20px; } .deck svg { position: absolute; display: block; } .deck .disc { inset: 8px 16px 8px 0; width: 116px; height: 116px; will-change: transform; animation: spin 1.8s linear infinite; } .deck .arm { inset: 0; width: 132px; height: 132px; transform-origin: 91% 9%; animation: drop 2.4s .4s cubic-bezier(.45, .05, .3, 1) both; }
 .loading .slow { margin-top: 4px; color: var(--muted); font-weight: 400; animation: fade .4s 7s both; }
-@keyframes spin { to { transform: rotate(1turn); } } @keyframes drop { from { transform: rotate(-24deg); } }
+@keyframes spin { to { transform: rotate(1turn); } } @keyframes drop { from { transform: rotate(-30deg); } }
 
 .tick span { min-width: 0; }
 
@@ -1296,7 +1296,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     var tab = route.path[1] || 'roster';
     var tabs = [['roster', 'Roster'], ['avail', 'Availability'], ['events', 'Events'], ['people', 'People'], ['month', 'Month end'], ['hours', 'Hours'], ['stats', 'Stats'], ['log', 'Changes'], ['setup', 'Setup']]
       .map(function (t) { return '<a href="#/desk' + (t[0] === 'roster' ? '' : '/' + t[0]) + '"' + (t[0] === tab ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join('');
-    var main = shell('Booking desk', tabs, loading('Loading the roster…'), D ? deskAt : null);
+    var main = shell('Booking desk', tabs, loading('Spinning up the roster…'), D ? deskAt : null);
     if (D) {
       $('#fresh').onclick = function () { run(this, 'Checking…', reload).then(function (r) { if (r) toast('Up to date'); }); };
       return ({ roster: deskRoster, avail: deskAvail, events: deskEvents, people: deskPeople, log: deskLog, month: deskMonth, hours: deskHours, stats: deskStats, setup: deskSetup }[tab] || deskRoster)(main);
@@ -2129,7 +2129,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   }
   function deskStats(main) {
     if (!statRows || statOf !== D) { // counted again after every refresh or change
-      main.innerHTML = loading('Adding it all up…'); var of = D;
+      main.innerHTML = loading('Spinning up the stats…'); var of = D;
       return adm('admin.stats', {}).then(function (r) { statRows = r.rows; statRows.forEach(function (x) { x.day = x.day || ''; }); statOf = of; if (main.isConnected && parseHash().path[1] === 'stats') deskStats(main); }).catch(function (e) {
         if (!main.isConnected) return; if (/out of date/.test(e.message)) { main.innerHTML = '<h1>Stats</h1><div class="note amber"><p><b>One more step to switch this on.</b></p><p>The roster sheet needs the newest code pasted in. Claude has the steps.</p></div>'; return; } loadFail(main, e, function () { deskStats(main); });
       });
@@ -2226,7 +2226,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   function deskMonth(main, back) {
     meMonth = meMonth || (DEMO ? tonight().slice(0, 7) : addMonths(tonight().slice(0, 7), -1));
     var mine = parseHash().path[1], want = meMonth;
-    main.innerHTML = loading('Adding it up…');
+    main.innerHTML = loading('Spinning up the numbers…');
     adm('admin.monthEnd', { month: meMonth }).then(function (r) {
       if (parseHash().path[1] !== mine || want !== meMonth || !main.isConnected) return;
       main.innerHTML = monthBar('Month end: ' + monthName(meMonth)) + '<p class="muted">Check each venue, then make its invoice. You get the invoice, a PDF and an email waiting in your Gmail drafts. Nothing is sent until you hit send there.</p>' + r.venues.map(venueMonth).join('') +
@@ -2270,7 +2270,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   var hoursMonth = null;
   function deskHours(main, back) {
     hoursMonth = hoursMonth || tonight().slice(0, 7); var want = hoursMonth;
-    main.innerHTML = loading('Adding it up…');
+    main.innerHTML = loading('Spinning up the numbers…');
     adm('admin.hours', { month: hoursMonth }).then(function (r) {
       if (!main.isConnected || parseHash().path[1] !== 'hours' || want !== hoursMonth) return;
       var rows = r.rows, t = tonight(), odd = rows.filter(function (x) { return x.check && x.date < t; }), byV = {};
@@ -2334,7 +2334,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   var promoSlot = function (s, name) { return { assignedDJ: name, setTime: RL.prettyTime(s.start) + ' - ' + (s.end ? RL.prettyTime(s.end) : 'close'), day: RL.weekday(s.date), dateLabel: +s.date.slice(8) + ' ' + MON[+s.date.slice(5, 7) - 1] }; };
   /** Draws a card and shows it as a picture you can press and hold. o = { type, venue: 'LKF'|'DISC', data, name } */
   function drawCard(box, o, format) {
-    box.innerHTML = loading('Drawing it…');
+    box.innerHTML = loading('Spinning up your pic…');
     return loadPromo().then(function () { return PromoCards.card(o.type, o.venue.toLowerCase(), o.data, format); }).then(function (svg) {
       return new Promise(function (ok, no) {
         var size = format === 'post' ? [1080, 1350] : [1080, 1920], img = new Image();
@@ -2378,7 +2378,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     if (!t) return noLink();
     // The key stays in the address on purpose: phones clear saved data, and a bookmarked page has to keep working.
     var tabs = [['sets', 'My gigs'], ['avail', 'Availability'], ['profile', 'Profile']].map(function (x) { return '<a href="#/me?t=' + encodeURIComponent(t) + '&tab=' + x[0] + '"' + (x[0] === tab ? ' aria-current="page"' : '') + '>' + x[1] + '</a>'; }).join('');
-    var have = ME && ME.t === t, main = shell('My roster', tabs, loading('Cueing up your gigs…'), have ? meAt : null);
+    var have = ME && ME.t === t, main = shell('My roster', tabs, loading('Spinning up your gigs…'), have ? meAt : null);
     if (have) {
       $('#fresh').onclick = function () { run(this, 'Checking…', function () { return meReload(); }).then(function (r) { if (r) toast('Up to date ✅'); }); };
       return ({ sets: meSets, avail: meAvail, profile: meProfile }[tab] || meSets)(main);
@@ -2602,7 +2602,7 @@ if (typeof module !== 'undefined') module.exports = RL;
 
   // ================================================================ SIGN-UP
   function join() {
-    var main = shell('Jump on the roster', '', loading('Cueing it up…'));
+    var main = shell('Jump on the roster', '', loading('Spinning it up…'));
     api('public.roster', {}).then(function (r) {
       var venues = r.venues.filter(function (v) { return v.code !== 'EVENTS'; }), chips = function (k, list, first) { return '<div class="chips">' + list.map(function (x) { return '<button type="button" class="chip" data-' + k + '="' + esc(x) + '" aria-pressed="' + (x === first) + '">' + esc(x) + '</button>'; }).join('') + '</div>'; };
       main.innerHTML = '<form class="stack narrow" id="f"><h1>Jump on the roster</h1><p class="muted">Fill this in once. Buttons checks you out, and if it’s a fit you’ll get your own page for gigs and availability.</p>' +
@@ -2640,7 +2640,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   var lineNames = {};
 
   function client(route) {
-    var main = shell('Venue line-up', '', loading('Cueing it up…'));
+    var main = shell('Venue line-up', '', loading('Spinning it up…'));
     api('client.get', { code: route.q.c || '' }).then(function (r) {
       lineNames[r.venue.code] = r.venue.name;
       main.innerHTML = '<div class="narrow"><div class="row">' + vtag(r.venue.code) + '<h1>' + esc(r.venue.name) + '</h1></div><p class="muted">Your line-up from tonight on. TBC means Buttons is still locking that one in.</p>' + lineupHtml(r.lineup, r.closures) +
@@ -2651,7 +2651,7 @@ if (typeof module !== 'undefined') module.exports = RL;
 
   var pubVenue = '';
   function publicView() {
-    var main = shell('Who’s spinning?', '', loading('Cueing up the line-up…'), null, true);
+    var main = shell('Who’s spinning?', '', loading('Spinning up the line-up…'), null, true);
     api('public.roster', {}).then(function (r) {
       r.venues.forEach(function (v) { lineNames[v.code] = v.name; });
       // A DJ sees their own venues, and an event only if they're on it. The owner sees the lot.
