@@ -738,7 +738,7 @@ var RL = (function () {
    */
   function askNow(todayIso, deadlineDay) {
     var t = dayNum(todayIso), hit = null;
-    [recentMonths(todayIso, 2)[0], recentMonths(todayIso, 2)[1]].forEach(function (m) {
+    recentMonths(todayIso, 2).concat(recentMonths(isoFromDayNum(dayNum(todayIso.slice(0, 7) + '-28') + 7), 2)[1]).forEach(function (m) { // this month, next, and the one after for an early due day
       var d = askDays(m, deadlineDay), a = t - dayNum(d.first), z = t - dayNum(d.last);
       if (z >= 0 && z <= 2) hit = { month: m, kind: 'last' }; else if (a >= 0 && a <= 4) hit = { month: m, kind: 'first' };
     });
@@ -1031,6 +1031,10 @@ var RL = (function () {
       if (!s.published) out.push({ id: s.id, kind: 'draft', text: label + ': still a draft, but it’s counted here. Publish it, or take it off if it didn’t happen' });
       if (!s.actualEnd) out.push({ id: s.id, kind: 'no finish', text: label + ': no finish time, so the scheduled time will be used' });
       else if (s.endSource === 'auto') out.push({ id: s.id, kind: 'auto', text: label + ': nobody said when it finished, so the scheduled time was used' });
+      else if (s.endSource && ['admin', 'manual'].indexOf(s.endSource) < 0) {
+        var over = hours({ date: s.date, start: s.start, end: s.actualEnd }) - hours(s); // a DJ's own time goes on the invoice, so anything over half an hour out gets a look
+        if (Math.abs(over) > .5) out.push({ id: s.id, kind: 'finish', text: label + ': they said it finished at ' + prettyTime(s.actualEnd) + ', ' + Math.round(Math.abs(over) * 4) / 4 + ' h ' + (over > 0 ? 'later' : 'earlier') + ' than booked, and that’s what gets billed. Right?' });
+      }
       if (norm(s.status) !== 'confirmed') out.push({ id: s.id, kind: 'unconfirmed', text: label + ': never confirmed. Check they actually played' });
     });
     return out;
@@ -1134,6 +1138,8 @@ if (typeof module !== 'undefined') module.exports = RL;
   var store = {
     get: function (k) { try { return localStorage.getItem('rl.' + k); } catch (e) { return null; } },
     set: function (k, v) { try { if (v === '' || v == null) localStorage.removeItem('rl.' + k); else localStorage.setItem('rl.' + k, v); } catch (e) { /* private mode */ } },
+    /** Drops everything that starts with this, bar one. */
+    tidy: function (start, keep) { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('rl.' + start) === 0 && k !== 'rl.' + keep) localStorage.removeItem(k); }); } catch (e) { /* private mode */ } },
     json: function (k) { try { return JSON.parse(store.get(k) || 'null') || {}; } catch (e) { return {}; } }
   };
   var DEMO = !window.RL_API;
@@ -1189,9 +1195,9 @@ if (typeof module !== 'undefined') module.exports = RL;
   function run(btn, label, job) {
     if (!btn || btn.getAttribute('aria-busy') === 'true') return Promise.resolve();
     $$('.toast.err').forEach(function (t) { t.remove(); }); // last time's error isn't this time's
-    var was = btn.innerHTML; btn.setAttribute('aria-busy', 'true'); btn.disabled = true; if (label) btn.textContent = label;
-    var back = function () { if (btn.isConnected) { btn.removeAttribute('aria-busy'); btn.disabled = false; btn.innerHTML = was; } };
-    return job().then(function (r) { back(); return r === undefined ? true : r; }, function (e) { back(); fail(e); });
+    var was = btn.innerHTML, held = document.activeElement === btn; btn.setAttribute('aria-busy', 'true'); btn.disabled = true; if (label) btn.textContent = label;
+    var back = function () { if (btn.isConnected) { btn.removeAttribute('aria-busy'); btn.disabled = false; btn.innerHTML = was; if (held && document.activeElement === document.body) btn.focus({ preventScroll: true }); } }; // a greyed-out button loses its focus
+    return job().then(function (r) { back(); return r === undefined ? true : r; }, function (e) { back(); fail(e); if (/another phone or tab/.test(e.message)) { closeSheet(true); reload().catch(function () {}); } }); // show what it is now
   }
   /** The save worked but the page couldn't refresh after it. That must never read as a failed save, or people do it twice. */
   function savedOnly() { toast('That saved ✅ but the page couldn’t refresh, so it still shows the old version. Tap “Updated” at the top to try again.', true); }
@@ -1220,9 +1226,7 @@ if (typeof module !== 'undefined') module.exports = RL;
       '<button class="btn go wide" id="cpy" style="margin-top:10px">' + ico('copy') + esc(o.copyLabel || 'Copy for WhatsApp') + '</button>' +
       (can.length ? '<details style="margin-top:14px"><summary>Email them instead</summary><p class="small muted">Sends the roster’s standard email to: ' + esc(can.join(', ')) + '.' + (none.length ? ' No email saved for ' + esc(none.join(', ')) + '.' : '') + '</p><button class="btn" id="eml">Email ' + plural(can.length, 'person', 'people') + ' now</button></details>' : ''), function (sh) {
       $('#cpy', sh).onclick = function () {
-        var t = $('#wa', sh).value, said = 'Copied. Paste it into WhatsApp';
-        if (!o.onCopy) return copy(t, said);
-        run(this, 'Saving…', o.onCopy).then(function (ok) { if (!ok) return; closeSheet(true); copy(t, said); return reload().catch(savedOnly); }).catch(fail);
+        copy($('#wa', sh).value, 'Copied. Paste it into WhatsApp');
       };
       if ($('#eml', sh)) $('#eml', sh).onclick = function () { save(this, 'Sending…', o.email, function (m) { return m; }); };
     });
@@ -1355,7 +1359,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     var q = {}; location.hash.slice(1).split('&').forEach(function (kv) { var i = kv.indexOf('='); q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')); });
     var k = store.json('google'), want = k.want || 'any', fine = k.state && q.state === k.state && Date.now() - k.at < 36e5; store.set('google', '');
     history.replaceState(null, '', want === 'desk' ? '#/desk' : '#/');
-    if (q.error || !fine) { doorAgain(want, q.error && fine ? (q.error === 'access_denied' ? 'No sign-in this time. Have another go when you’re ready.' : 'Google said no this time (' + q.error + '). Try again, or use your own link.') : 'That sign-in ran out. Try again.'); return; }
+    if (q.error || !fine) { doorAgain(want, q.error && fine ? (q.error === 'access_denied' ? 'No sign-in this time. Have another go when you’re ready.' : 'Google said no this time 😬 Try again, or use your own link.') : 'That sign-in ran out. Try again.'); return; }
     signedIn({ want: want, token: q.id_token, nonce: k.nonce });
   }
   function doorAgain(want, why) { if (want === 'desk') deskDoor(why); else front(why); }
@@ -1364,7 +1368,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     api('signin', g).then(function (r) {
       D = null; ME = null;
       if (r.desk) { store.set('key', r.desk); history.replaceState(null, '', '#/desk'); route_(); if (r.retired) toast('You’re in ✅ From now on the desk opens with Google. Your old desk link is switched off.'); return; }
-      store.set('me', r.t); history.replaceState(null, '', '#/me?t=' + encodeURIComponent(r.t)); route_();
+      store.set('me', r.t); history.replaceState(null, '', meUrl(r.t)); route_(); // their key stays out of the address, so a copied one gives nothing away
     }).catch(function (e) { if (e.offline) return loadFail(main, e, function () { signedIn(g); }); doorAgain(g.want, e.message); });
   }
 
@@ -1374,7 +1378,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   /** The desk's front door: Buttons' Google account, or the half-hour link from the sheet. */
   function deskDoor(why) {
     var m = shell('Booking desk', '', '<div class="card stack narrow door"><h1>Open the desk</h1>' + (why ? '<p class="warn" role="alert">' + esc(why) + '</p>' : '') + '<p class="muted">Only Buttons’ Google account opens this one.</p>' + googleHtml() +
-      '<details><summary>Google not playing along?</summary><p class="small muted">In your roster sheet, open the REDLINE Roster menu and pick “Show my desk link”. Open it here, or paste it below. It lasts half an hour.</p><form class="stack" id="kf"><label class="f">Desk link<input id="k" type="password" autocomplete="off" required></label><button class="btn">Open the desk</button></form></details></div>');
+      '<details><summary>Google not playing along?</summary><p class="small muted">In your roster sheet, open the REDLINE Roster menu and pick “Show my desk link”. Open it here, or paste it below. It works once, within half an hour.</p><form class="stack" id="kf"><label class="f">Desk link<input id="k" type="password" autocomplete="off" required></label><button class="btn">Open the desk</button></form></details></div>');
     bindGoogle(m, 'desk');
     $('#kf', m).onsubmit = function (e) { e.preventDefault(); var v = $('#k', m).value.trim(), x = v.match(/[?&]k=([^&\s]+)/); useKey(x ? decodeURIComponent(x[1]) : v, 'roster', $('#kf .btn', m)); };
   }
@@ -1384,7 +1388,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     if (!/^once-/.test(k)) return go(k);
     if (btn) return run(btn, 'Opening…', function () { return api('desk.open', { code: k }); }).then(function (r) { if (r) go(r.desk); });
     var main = shell('Booking desk', '', loading('Spinning up the roster…')); history.replaceState(null, '', to);
-    api('desk.open', { code: k }).then(function (r) { go(r.desk); }, function (e) { if (e.offline) return loadFail(main, e, function () { useKey(k, tab); }); if (store.get('key')) return route_(); deskDoor(e.message); }); // already in on this device? Then the old link doesn't matter
+    api('desk.open', { code: k }).then(function (r) { go(r.desk); if (r.retired) toast('You’re in ✅ Your old desk link is switched off.'); }, function (e) { if (e.offline) return loadFail(main, e, function () { useKey(k, tab); }); if (store.get('key')) return route_(); deskDoor(e.message); }); // already in on this device? Then the old link doesn't matter
   }
 
   function desk(route) {
@@ -1404,8 +1408,14 @@ if (typeof module !== 'undefined') module.exports = RL;
       loadFail(main, e, function () { route_(); });
     });
   }
-  /** Draw the page again without losing your spot. */
-  function redraw() { var y = window.scrollY; route_(); window.scrollTo(0, y); return true; }
+  /** Draws the page again without losing your spot: same scroll, and still on the same button if it's there. */
+  function redraw() {
+    var y = window.scrollY, a = document.activeElement, on = a && a !== document.body && app.contains(a), same = '';
+    if (on) same = a.id ? '[id="' + a.id + '"]' : Array.prototype.filter.call(a.attributes, function (x) { return /^data-/.test(x.name); }).map(function (x) { return '[' + x.name + '="' + x.value.replace(/["\\]/g, '\\$&') + '"]'; }).join('');
+    route_(); window.scrollTo(0, y);
+    if (on && !(document.activeElement !== document.body && app.contains(document.activeElement))) { var n = same && $(a.tagName + same) || $('#main'); if (n) n.focus({ preventScroll: true }); }
+    return true;
+  }
   /** The whole roster, fresh. Picks still on their way are put back on top, and if something changed meanwhile it's fetched again. */
   function fetchDesk() {
     var from = tick, was = changes;
@@ -1439,10 +1449,12 @@ if (typeof module !== 'undefined') module.exports = RL;
   var picks = {}, inAir = {}, tick = 0, changes = 0, stuck = false, refused = '', sendSoon = 0, waiting = [];
   function unsaved() { return Object.keys(picks).filter(function (id) { return !picks[id].done; }); }
   function bookedAs(s) { return { personId: s.personId || '', status: s.status, confirmedAt: s.confirmedAt || '' }; }
+  /** Everybody the roster could rightly say is on this set right now. Anyone else means it was changed on another phone or tab. */
+  function knownOn(s) { var p = picks[s.id]; return p && !p.done ? p.on.concat(p.pid) : [s.personId || '']; }
   function book(s, pid) { s.personId = pid; s.status = pid ? 'assigned' : 'open'; s.confirmedAt = ''; }
   function quickPick(s, pid, odd) {
     var old = picks[s.id];
-    picks[s.id] = { pid: pid, note: odd ? 'override' : '', key: deskKey, was: old && !old.done ? old.was : bookedAs(s), done: 0 };
+    picks[s.id] = { pid: pid, note: odd ? 'override' : '', key: deskKey, was: old && !old.done ? old.was : bookedAs(s), on: knownOn(s), done: 0 };
     book(s, pid); stuck = false; redraw(); savingBar();
     clearTimeout(sendSoon); sendSoon = setTimeout(sendPicks, 350);
     var n = $('[data-pick="' + s.id + '"]'); if (n) n.focus({ preventScroll: true });
@@ -1451,11 +1463,11 @@ if (typeof module !== 'undefined') module.exports = RL;
     clearTimeout(sendSoon);
     unsaved().forEach(function (id) {
       if (stuck || inAir[id] || Object.keys(inAir).length >= 3) return;
-      var p = picks[id], go = function () { return api('admin.assign', { key: p.key, shiftId: id, personId: p.pid, reason: '', note: p.note, notify: false }); };
+      var p = picks[id], go = function () { return api('admin.assign', { key: p.key, shiftId: id, personId: p.pid, reason: '', note: p.note, notify: false, was: p.on }); };
       inAir[id] = 1;
       go().catch(function (e) { if (!e.offline) throw e; return new Promise(function (r) { setTimeout(r, 1500); }).then(go); }).then(function (r) {
         var s = D && D.shifts && D.shifts.filter(function (x) { return x.id === id; })[0];
-        if (picks[id] !== p) picks[id].was = bookedAs(r.shift); else { p.done = ++tick; if (s) Object.assign(s, r.shift); }
+        if (picks[id] !== p) { picks[id].was = bookedAs(r.shift); picks[id].on = [r.shift.personId || '']; } else { p.done = ++tick; if (s) Object.assign(s, r.shift); }
       }, function (e) {
         if (e.offline) { stuck = true; return; }
         if (picks[id] !== p) return;
@@ -1567,7 +1579,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     each('autofill', function (b, v) { autofillSheet(v); });
     each('gen', function (b, v) { generateSheet(v); });
   }
-  function bindSets(main) { bindPicks(main); $$('[data-open]', main).forEach(function (b) { b.onclick = function () { slotSheet(b.dataset.open, b.dataset.req); }; }); }
+  function bindSets(main) { bindPicks(main); $$('[data-open]', main).forEach(function (b) { b.onclick = function () { slotSheet(b.dataset.open, b.dataset.req, b.dataset.end ? { end: true } : null); }; }); }
   var inTurn = function (list, fn) { return list.reduce(function (p, x) { return p.then(function (n) { return fn(x).then(function (r) { return n + r.added; }); }); }, Promise.resolve(0)); };
   /** Reopening puts the usual empty sets back as drafts, night by night. */
   function reopen(btn, venue, from, to) {
@@ -1808,8 +1820,9 @@ if (typeof module !== 'undefined') module.exports = RL;
         var v = $('#pv', sh).value, sets = all.filter(function (s) { return v === 'all' || s.venue === v; }), per = {}, open = 0;
         sets.forEach(function (s) { if (s.personId) per[s.personId] = (per[s.personId] || 0) + 1; else open++; });
         var ids = Object.keys(per).sort(function (a, b) { return az(pname(a), pname(b)); }), mailable = ids.filter(function (id) { return (person(id) || {}).email; }), none = ids.filter(function (id) { return mailable.indexOf(id) < 0; }).map(pname);
-        $('#pbody', sh).innerHTML = '<p style="margin-top:14px">' + plural(sets.length, 'set') + ' will show on the DJs’ pages, the venue’s page and the public line-up.</p>' +
-          (open ? '<div class="note amber"><p><b>' + plural(open, 'set') + ' still open.</b> You can publish now and fill ' + (open === 1 ? 'it' : 'them') + ' later. Open sets stay off the public line-up.</p></div>' : '') +
+        var spots = {}; sets.forEach(function (s) { if (s.venue !== 'EVENTS') spots[s.venue] = 1; }); spots = Object.keys(spots).length; // one-off events have no venue page
+        $('#pbody', sh).innerHTML = '<p style="margin-top:14px">' + plural(sets.length, 'set') + ' will show on your DJs’ pages' + (spots ? ' and the ' + (spots > 1 ? 'venues’ pages' : 'venue’s page') : '') + '.</p>' +
+          (open ? '<div class="note amber"><p><b>' + plural(open, 'set') + ' still open.</b> You can publish now and fill ' + (open === 1 ? 'it' : 'them') + ' later.' + (spots ? ' Until then the venue sees TBC.' : '') + '</p></div>' : '') +
           (ids.length ? '<h3 style="margin-top:14px">Who’s on</h3><ul class="list card" style="margin-top:8px">' + ids.map(function (id) { return '<li class="row spread"><span>' + esc(pname(id)) + '</span><span class="muted">' + plural(per[id], 'set') + '</span></li>'; }).join('') + '</ul>' : '') +
           (mailable.length ? '<label class="tick" style="margin-top:10px"><input type="checkbox" id="pmail"> <span>Also email ' + plural(mailable.length, 'person', 'people') + ' their sets' + (none.length ? ' <span class="small muted">(no email for ' + esc(none.join(', ')) + ')</span>' : '') + '</span></label>' : '') +
           '<button class="btn go wide" id="pgo" style="margin-top:12px">Publish ' + plural(sets.length, 'set') + '</button><p class="small muted">Next you’ll get a message to paste into the group chat.</p>';
@@ -1861,7 +1874,7 @@ if (typeof module !== 'undefined') module.exports = RL;
 
   function slotSheet(id, reqId, start) {
     var s = D.shifts.filter(function (x) { return x.id === id; })[0]; if (!s) return;
-    var ctx = rctx(), cur = s.personId ? person(s.personId) : null, curName = cur ? cur.name : '', live = !!s.published, dead = !alive(s), ph = RL.phase(s, nowMin());
+    var ctx = rctx(), cur = s.personId ? person(s.personId) : null, curName = cur ? cur.name : '', live = !!s.published, dead = !alive(s), ph = RL.phase(s, nowMin()), on = knownOn(s);
     var reqs = D.requests.filter(function (x) { return x.shiftId === s.id; }), req = reqs.filter(function (x) { return x.id === reqId; })[0] || reqs[0];
     var rows = choices(s, ctx), g = sorted(rows), where = whereAt;
     if (extras()) { var order = {}; var rk = RL.rank(s, ctx); rk.good.concat(rk.other).forEach(function (x, i) { order[x.personId] = i; }); Object.keys(g).forEach(function (k) { g[k].sort(function (a, b) { return order[a.personId] - order[b.personId]; }); }); }
@@ -1927,7 +1940,7 @@ if (typeof module !== 'undefined') module.exports = RL;
       // Everything that changes this set ends the same way: finish off any "can't make it", redraw, then offer the message.
       var finish = function (label, job, msg, next) {
         return run(saveBtn, label, function () {
-          return job().then(function (r) { return reqs.reduce(function (p, x) { return p.then(function () { return adm('admin.closeRequest', { reqId: x.id }); }); }, Promise.resolve()).then(function () { return r; }); });
+          return job().then(function (r) { return reqs.reduce(function (p, x) { return p.then(function () { return adm('admin.closeRequest', { reqId: x.id }).catch(function () { /* the roster closes it with the change too */ }); }); }, Promise.resolve()).then(function () { return r; }); });
         }).then(function (r) { if (!r) return; closeSheet(true); if (!next) toast(typeof msg === 'function' ? msg(r) : msg);
           if (r.shift) { D.requests = D.requests.filter(function (x) { return x.shiftId !== s.id; }); landed(r); if (next) next(r); return; }
           return reload().then(function () { if (next) next(r); }, savedOnly); }).catch(fail);
@@ -1939,10 +1952,10 @@ if (typeof module !== 'undefined') module.exports = RL;
         if (act === 'cover') return finish('Checking who’s free…', function () { return adm('admin.cover', { shiftId: s.id, reason: reason || 'cover arranged', note: note, notify: false }); }, cur ? curName + ' is off. Now find cover' : 'Here’s who could do it', function (r) { coverSheet(s, r.offered, curName, r.offeredIds); });
         // A draft is only yours to see, so it shows now and saves behind you.
         if (!live && !typed && !reqs.length && (act === 'off' || act === 'assign')) { closeSheet(true); return quickPick(s, act === 'off' ? '' : pick, c && act === 'assign' ? c.block || c.clash.length : act === 'assign'); }
-        if (act === 'off') return finish('Saving…', function () { return adm('admin.assign', { shiftId: s.id, personId: '', reason: reason, note: note, notify: mail }); }, told(curName + ' is off. The set is open'));
+        if (act === 'off') return finish('Saving…', function () { return adm('admin.assign', { shiftId: s.id, personId: '', reason: reason, note: note, notify: mail, was: on }); }, told(curName + ' is off. The set is open'));
         var name = typed ? typed.name : pname(pick), odd = c ? c.block || c.clash.length : pick && !c;
         var addGuest = typed ? function () { return adm('admin.savePerson', { person: { name: typed.name, roles: s.role, status: 'guest' }, access: s.venue === 'EVENTS' ? [] : [{ venue: s.venue, role: s.role, allowed: 'yes' }] }).then(function (r) { return r.person.id; }); } : function () { return Promise.resolve(pick); };
-        finish('Saving…', function () { return addGuest().then(function (pid) { return adm('admin.assign', { shiftId: s.id, personId: pid, reason: reason, note: (odd ? 'override' + (note ? ': ' : '') : '') + note, notify: mail }).then(function (r) { return { pid: pid, emailed: r.emailed, shift: typed ? null : r.shift, log: r.log }; }); }); },
+        finish('Saving…', function () { return addGuest().then(function (pid) { return adm('admin.assign', { shiftId: s.id, personId: pid, reason: reason, note: (odd ? 'override' + (note ? ': ' : '') : '') + note, notify: mail, was: on }).then(function (r) { return { pid: pid, emailed: r.emailed, shift: typed ? null : r.shift, log: r.log }; }); }); },
           told(name + ' is on' + (live ? '' : ' (draft)')), !live || ph === 'past' || mail || (pick && pick === 'P001') ? null : function (r) { letKnow(r.pid, s.id); });
       };
       if ($('#tell', sh)) $('#tell', sh).onclick = function () { reachOut({ title: 'Message ' + curName, text: bookedText(cur, s), who: [] }); };
@@ -1955,6 +1968,7 @@ if (typeof module !== 'undefined') module.exports = RL;
       };
       if ($('#setEnd', sh)) $('#setEnd', sh).onclick = function () { var v = $('#ae', sh).value, odd = RL.finishProblem(s, v); if (odd) return toast(odd, true); save(this, 'Saving…', function () { return adm('admin.setEnd', { shiftId: s.id, actualEnd: v }); }, 'Finish time saved'); };
       draw();
+      if (start && start.end && $('#ae', sh)) { $('#ae', sh).closest('details').open = true; $('#ae', sh).scrollIntoView({ block: 'center' }); $('#ae', sh).focus(); }
       if (start && start.pid) set('assign', start.pid); else if (start && start.off && cur) set('off');
       else if (start && start.type) { $('#typed', sh).scrollIntoView({ block: 'center' }); $('#typed', sh).focus(); }
     }, true);
@@ -2374,7 +2388,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     var sup = pv.payouts.reduce(function (t, p) { return t + p.superEstimate; }, 0);
     return '<section class="card stack" style="margin-top:16px"><div class="row spread"><h2>' + esc(venueName(v.venue)) + '</h2><b class="num" style="font-size:20px">' + esc(cash(pv.total)) + '</b></div>' +
       '<div><h3>Check the sets</h3>' + (ahead ? '<p class="warn">' + plural(ahead, 'set') + (ahead === 1 ? ' hasn’t' : ' haven’t') + ' happened yet. Best to wait until the month is over.</p>' : '') +
-      (todo.length ? '<ul class="list">' + todo.map(function (i) { return '<li class="row spread"><span class="grow small">' + esc(i.text) + '</span><button class="btn" data-open="' + esc(i.id) + '">Fix</button></li>'; }).join('') + '</ul>' : ahead ? '' : '<p class="good">' + ico('check') + ' Nothing looks off.</p>') +
+      (todo.length ? '<ul class="list">' + todo.map(function (i) { return '<li class="row spread"><span class="grow small">' + esc(i.text) + '</span><button class="btn" data-open="' + esc(i.id) + '"' + (/finish|auto/.test(i.kind) ? ' data-end="1"' : '') + '>' + (i.kind === 'finish' ? 'Check' : 'Fix') + '</button></li>'; }).join('') + '</ul>' : ahead ? '' : '<p class="good">' + ico('check') + ' Nothing looks off.</p>') +
       (hol.length ? '<div style="margin-top:14px"><p class="warn" style="margin:0"><b>Holiday rates to think about</b></p><ul style="margin:4px 0 0;padding-left:20px">' + hol.map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('') + '</ul></div>' : '') +
       '<div class="row" style="margin-top:14px"><button class="btn" data-ask="' + esc(v.venue) + '">Check with the DJs</button>' + (dj.length ? '<span class="small">' + dj.map(function (c) { return esc(pname(c.personId)) + ': ' + (c.status === 'confirmed' ? '<span class="good">all good</span>' : c.status === 'flagged' ? '<span class="bad">“' + esc(c.note) + '”</span>' : '<span class="muted">waiting</span>'); }).join(' · ') + '</span>' : '') + '</div>' +
       '<label class="tick"><input type="checkbox" data-check="' + esc(v.venue) + '"' + (v.checked ? ' checked' : '') + (inv ? ' disabled' : '') + '> <b>I’ve checked ' + esc(venueName(v.venue)) + '’s sets and times</b></label></div>' +
@@ -2399,7 +2413,7 @@ if (typeof module !== 'undefined') module.exports = RL;
         (rows.length ? '<div class="chips" style="margin-bottom:12px">' + Object.keys(byV).map(function (k) { return '<div class="card" style="margin:0"><b>' + esc(venueName(k)) + '</b><br><span class="num">' + (byV[k].a ? byV[k].a + ' h played</span> <span class="muted small">of ' : '') + byV[k].s + ' h planned</span></div>'; }).join('') + '</div>' +
           (odd.length ? '<div class="note amber"><p><b>' + plural(odd.length, 'finish time') + ' to check.</b> Nobody confirmed ' + (odd.length === 1 ? 'it' : 'them') + ', so the planned time is used for now.</p></div>' : '') +
           wide('Hours', '<tr><th>When</th><th>Who</th><th>Finished</th><th class="r">Hours</th>' + (odd.length ? '<th><span class="vh">Check</span></th>' : '') + '</tr>' + rows.map(function (x) {
-            return '<tr><td><span class="nw">' + esc(RL.prettyDate(x.date)) + '</span><br><span class="small muted">' + esc(shortVenue(x.venue)) + '</span>' + (x.publicHoliday ? '<br><span class="small warn">Public holiday' + (x.publicHoliday === 'yes' ? '' : ' from midnight') + '</span>' : '') + '</td><td>' + esc(x.person) + '<br><span class="small muted nw">' + esc(timeRange(x)) + '</span></td><td>' + (x.actualEnd ? esc(RL.prettyTime(x.actualEnd)) + '<br><span class="small muted">' + esc(src[x.source] || x.source) + '</span>' : '<span class="muted">' + (x.date < t ? 'Not logged' : 'Not yet') + '</span>') + '</td><td class="r">' + x.actual + (x.overtime ? '<br><span class="small warn">' + (x.overtime > 0 ? '+' : '') + x.overtime + '</span>' : '') + '</td>' + (odd.length ? '<td class="r">' + (x.check && x.date < t ? '<button class="btn" data-open="' + esc(x.id) + '">Check</button>' : '') + '</td>' : '') + '</tr>'; }).join('')) :
+            return '<tr><td><span class="nw">' + esc(RL.prettyDate(x.date)) + '</span><br><span class="small muted">' + esc(shortVenue(x.venue)) + '</span>' + (x.publicHoliday ? '<br><span class="small warn">Public holiday' + (x.publicHoliday === 'yes' ? '' : ' from midnight') + '</span>' : '') + '</td><td>' + esc(x.person) + '<br><span class="small muted nw">' + esc(timeRange(x)) + '</span></td><td>' + (x.actualEnd ? esc(RL.prettyTime(x.actualEnd)) + '<br><span class="small muted">' + esc(src[x.source] || x.source) + '</span>' : '<span class="muted">' + (x.date < t ? 'Not logged' : 'Not yet') + '</span>') + '</td><td class="r">' + x.actual + (x.overtime ? '<br><span class="small warn">' + (x.overtime > 0 ? '+' : '') + x.overtime + '</span>' : '') + '</td>' + (odd.length ? '<td class="r">' + (x.check && x.date < t ? '<button class="btn" data-open="' + esc(x.id) + '" data-end="1">Check</button>' : '') + '</td>' : '') + '</tr>'; }).join('')) :
           '<div class="empty"><p><b>No sets in ' + esc(monthName(hoursMonth)) + '</b></p><p class="muted">Hours appear here once people are on the roster.</p></div>');
       $$('[data-m]', main).forEach(function (b) { b.onclick = function () { hoursMonth = addMonths(hoursMonth, +b.dataset.m); deskHours(main, b.dataset.m); }; });
       if (back) $('[data-m="' + back + '"]', main).focus({ preventScroll: true });
@@ -2462,16 +2476,16 @@ if (typeof module !== 'undefined') module.exports = RL;
     return loadPromo().then(function () { return PromoCards.card(o.type, o.venue.toLowerCase(), o.data, format); }).then(function (svg) {
       return new Promise(function (ok, no) {
         var size = format === 'post' ? [1080, 1350] : [1080, 1920], img = new Image();
-        img.onload = function () { var c = document.createElement('canvas'); c.width = size[0]; c.height = size[1]; c.getContext('2d').drawImage(img, 0, 0, size[0], size[1]); try { ok(c.toDataURL('image/png')); } catch (e) { no(e); } };
+        img.onload = function () { var c = document.createElement('canvas'); c.width = size[0]; c.height = size[1]; c.getContext('2d').drawImage(img, 0, 0, size[0], size[1]); try { ok(c.toDataURL('image/png')); } catch (e) { no(e); } c.width = c.height = 0; /* older iPhones run out of room for these */ };
         img.onerror = function () { no(new Error('That card didn’t draw. Try again.')); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
       });
     }).then(function (png) {
       box.innerHTML = '<img class="promo-shot" src="' + png + '" alt="' + esc(o.name) + '"><p class="small muted" style="text-align:center;margin-inline:auto">Press and hold the picture to save it. On a computer, right-click it.</p>' + (FRAMED ? '' : '<button class="btn go wide" id="dl">Save or share the picture</button>');
-      if ($('#dl', box)) $('#dl', box).onclick = function () { var b = this; run(b, 'Saving…', function () { return fetch(png).then(function (r) { return r.blob(); }).then(function (blob) {
-        var name = o.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png', file = new File([blob], name, { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) return navigator.share({ files: [file] }).catch(function (e) { if (e.name !== 'AbortError') throw e; }).then(function () { return true; });
-        var a = document.createElement('a'); a.href = png; a.download = name; document.body.appendChild(a); a.click(); a.remove(); return true;
-      }); }); };
+      if ($('#dl', box)) $('#dl', box).onclick = function () { var b = this; run(b, 'Saving…', function () { // straight from the tap: iPhones refuse to share after a wait
+        var name = o.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png', raw = atob(png.split(',')[1]), bytes = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i); var file = new File([bytes], name, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) return navigator.share({ files: [file] }).then(function () { return true; }, function (e) { if (e.name !== 'AbortError') throw new Error('Your phone wouldn’t share it. Press and hold the picture to save it instead.'); return true; });
+        var a = document.createElement('a'); a.href = png; a.download = name; document.body.appendChild(a); a.click(); a.remove(); return Promise.resolve(true);
+      }); };
     }).catch(function (e) { box.innerHTML = '<div class="note red"><p>' + esc(e.message) + '</p></div>'; });
   }
   function promoSheet() {
@@ -2497,17 +2511,21 @@ if (typeof module !== 'undefined') module.exports = RL;
   }
 // ================================================================ DJ PAGES
   var meAt = 0, meSeen = 0;
+  /**
+   * Where a DJ's page is. Come by link and the key stays in the address on purpose: phones clear saved data,
+   * and a bookmarked page has to keep working. Come through Google and it's left out, unless this phone won't remember them.
+   */
+  function meUrl(t, tab) { var q = (parseHash().path[0] === 'me' && parseHash().q.t) || store.get('me') !== t ? ['t=' + encodeURIComponent(t)] : []; if (tab) q.push('tab=' + tab); return '#/me' + (q.length ? '?' + q.join('&') : ''); }
   function me(route) {
     var t = route.q.t || store.get('me'), tab = route.q.tab || 'sets';
     if (!t) return front();
-    // The key stays in the address on purpose: phones clear saved data, and a bookmarked page has to keep working.
-    var tabs = [['sets', 'My gigs'], ['avail', 'Availability'], ['profile', 'Profile']].map(function (x) { return '<a href="#/me?t=' + encodeURIComponent(t) + '&tab=' + x[0] + '"' + (x[0] === tab ? ' aria-current="page"' : '') + '>' + x[1] + '</a>'; }).join('');
+    var tabs = [['sets', 'My gigs'], ['avail', 'Availability'], ['profile', 'Profile']].map(function (x) { return '<a href="' + meUrl(t, x[0]) + '"' + (x[0] === tab ? ' aria-current="page"' : '') + '>' + x[1] + '</a>'; }).join('');
     var have = ME && ME.t === t, main = shell('My roster', tabs, loading('Spinning up your gigs…'), have ? meAt : null);
     if (have) {
       $('#fresh').onclick = function () { run(this, 'Checking…', function () { return meReload(); }).then(function (r) { if (r) toast('Up to date ✅'); }); };
       return ({ sets: meSets, avail: meAvail, profile: meProfile }[tab] || meSets)(main);
     }
-    api('me.get', { t: t }).then(function (r) { ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); store.set('me', t); route_(); }).catch(function (e) {
+    api('me.get', { t: t }).then(function (r) { ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); store.set('me', t); store.tidy('draft.', draftKey()); route_(); }).catch(function (e) {
       if (/in the queue/i.test(e.message)) { // signed up, waiting for the OK: not an error
         main = shell('My roster', '', '<div class="empty"><h1>You’re in the queue 🙌</h1><p class="muted" style="margin-top:8px">Buttons just needs to give you the OK. Your gigs will show up right here after that.</p><button class="btn" id="again" style="margin-top:14px">Check again</button></div>');
         $('#again', main).onclick = function () { route_(); }; return;
@@ -2520,7 +2538,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   function front(why) {
     var home = !parseHash().path.length;
     if (!DEMO && !why && home && (store.get('key') || store.get('me'))) { location.replace(store.get('key') ? '#/desk' : '#/me'); return; }
-    var main = shell('Come on in', '', '<div class="narrow door"><h1>Who’s this? 👀</h1><p class="muted">Redline crew only. Sign in to see your gigs and send your availability.</p>' + (why ? '<div class="note amber" role="alert"><p>' + esc(why) + '</p></div>' : '') + googleHtml() + '<p class="small muted" id="hint">Use the email Buttons has for you. Once per phone and you’re set.</p>' +
+    var main = shell('Come on in', '', '<div class="narrow door"><h1>Who’s this? 👀</h1><p class="muted">Redline crew only. Sign in to see your gigs and send your availability.</p>' + (why ? '<div class="note amber" role="alert"><p>' + esc(why) + '</p></div>' : '') + googleHtml() + '<p class="small muted" id="hint">Use the email Buttons has for you. Your phone remembers you after that.</p>' +
       '<details class="card" id="link"><summary>Got a link from Buttons?</summary><form class="stack" id="lf"><p class="small muted">Tap it, or paste it here. This phone remembers you after that.</p><label class="f">Your roster link<input id="lk" autocomplete="off" required></label><button class="btn go">Open my page</button></form></details>' +
       '<section class="newbie"><h2>New here?</h2><p class="muted">Want to play for us? Tell us about you.</p><a class="btn" href="#/join">Jump on the roster</a></section></div>', null, true);
     bindGoogle(main, 'any');
@@ -2530,10 +2548,12 @@ if (typeof module !== 'undefined') module.exports = RL;
   }
   function forgetMe() { store.set('me', ''); store.set('mine', ''); ME = null; if (location.hash === '#/me') route_(); else location.hash = '#/me'; }
   function meApi(action, body) { return api(action, Object.assign({ t: ME.t }, body)); }
-  function meReload() { var t = ME.t; return api('me.get', { t: t }).then(function (r) { ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); var y = window.scrollY; route_(); window.scrollTo(0, y); return true; }); }
+  function meReload() { var t = ME.t; return api('me.get', { t: t }).then(function (r) { ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); return redraw(); }); }
   function meSave(btn, label, job, msg) { return run(btn, label, job).then(function (r) { if (!r) return; closeSheet(true); toast(msg); return meReload().catch(savedOnly); }).catch(fail); }
+  /** Something on the page is typed in but not saved. */
+  function typing() { return $$('#main input, #main textarea').some(function (n) { return n === document.activeElement || n.value !== n.defaultValue || n.checked !== n.defaultChecked; }); }
   // Back from WhatsApp after a while? Quietly get the latest sets (never while something is being filled in).
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && ME && Date.now() - meSeen > 3e5 && !$('.sheet') && $('.hey')) meReload().catch(function () { /* the stamp still shows how old it is */ }); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && ME && Date.now() - meSeen > 3e5 && !$('.sheet') && $('.hey') && !typing()) meReload().catch(function () { /* the stamp still shows how old it is */ }); });
 
   var meVenue = function (code) { return ME.venues.filter(function (x) { return x.code === code; })[0] || { code: code, name: { LKF: 'LKF Bar', DISC: 'Discovery Fusion BBQ', EVENTS: 'Special event' }[code] || code, address: '' }; };
   var meEvent = function (id) { return ME.events.filter(function (x) { return x.id === id; })[0]; };
@@ -2570,7 +2590,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     var at = function (s) { return '<b>' + esc(gigPlace(s)) + '</b>' + (s.room ? ', ' + esc(s.room) : ''); };
     var hero = next ? '<section class="next' + (RL.phase(next, n) === 'now' ? ' live' : '') + '" aria-label="Your next set"><div class="row spread"><span class="pill ' + (RL.phase(next, n) === 'next' ? '' : 'green') + '">' + esc(whenWord(next)) + '</span>' + ok(next) + '</div><h2 class="when">' + esc(RL.weekday(next.date)) + ' ' + esc(dayLabel(next.date).d) + '</h2><p class="time">' + esc(timeRange(next)) + '</p>' + (lateHint(next) && RL.phase(next, n) !== 'now' ? '<p class="warn">That’s ' + esc(lateHint(next)) + '.</p>' : '') +
       '<p class="row" style="margin-top:8px;align-items:flex-start;flex-wrap:nowrap">' + vtag(next.venue) + '<span>' + at(next) + (gigWhere(next) && gigWhere(next) !== gigPlace(next) ? '<br><a class="small addr" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(gigPlace(next) + ' ' + gigWhere(next) + (/melbourne/i.test(gigWhere(next)) ? '' : ' Melbourne')) + '" target="_blank" rel="noopener">' + esc(gigWhere(next)) + '</a>' : '') + '</span></p>' + brief(next) + acts(next, true) + '<h3 style="margin-top:18px">On the bill</h3>' + lineup(next) + '</section>'
-      : '<div class="empty"><p><b>All quiet for now</b></p><p class="muted">Nothing booked yet. Let Buttons know when you’re free 👇</p><a class="btn go" href="#/me?t=' + encodeURIComponent(ME.t) + '&tab=avail" style="margin-top:10px">Send my availability</a></div>';
+      : '<div class="empty"><p><b>All quiet for now</b></p><p class="muted">Nothing booked yet. Let Buttons know when you’re free 👇</p><a class="btn go" href="' + meUrl(ME.t, 'avail') + '" style="margin-top:10px">Send my availability</a></div>';
     var gig = function (s) { return '<li><details><summary><span class="grow"><b>' + esc(RL.prettyDate(s.date)) + '</b> · <span class="nw">' + esc(timeRange(s)) + '</span><br><span class="small muted" style="font-weight:500">' + esc(gigPlace(s)) + (lateHint(s) ? ' · ' + esc(lateHint(s)) : '') + '</span></span>' + ok(s) + '</summary>' + brief(s) + lineup(s) + acts(s) + '</details></li>'; };
     // Only the latest "how'd it go" sits above the next set, so a pile of old ones can't push it off the screen.
     var how = function (s) { return '<div class="note amber"><p><b>How’d ' + esc(RL.prettyDate(s.date)) + ' go?</b> Did your ' + esc(gigPlace(s)) + ' set finish at ' + esc(s.end ? RL.prettyTime(s.end) : 'the planned time') + '?</p><div class="row" style="margin-top:10px">' + (s.end ? '<button class="btn ok" data-done="' + esc(s.id) + '">Yep, ' + esc(RL.prettyTime(s.end)) + '</button>' : '') + '<label class="row"><span class="small">No, it was</span><input type="time" class="in" style="width:auto;margin:0" id="t-' + esc(s.id) + '" value="' + esc(s.end) + '"></label><button class="btn" data-late="' + esc(s.id) + '">Save that</button></div></div>'; };
@@ -2580,7 +2600,7 @@ if (typeof module !== 'undefined') module.exports = RL;
       (rest.length ? '<section class="block"><h2>Still to come</h2><ul class="list card" style="margin-top:10px">' + rest.map(gig).join('') + '</ul></section>' : '') +
       (up.length ? '<div class="row" style="margin-top:16px">' + (DEMO && FRAMED ? '' : '<button class="btn" id="ics">' + ico('cal') + 'All my gigs for Apple Calendar</button>') + (up.some(function (s) { return ['LKF', 'DISC'].indexOf(s.venue) >= 0; }) ? '<button class="btn" id="promo">Make my promo pic</button>' : '') + '</div>' : '') +
       (ask.length > 1 ? '<details class="block" id="older"><summary>Older sets to tick off (' + (ask.length - 1) + ')</summary>' + ask.slice(0, -1).reverse().map(how).join('') + '</details>' : '') +
-      (past.length ? '<details class="block"><summary>In the bag this month (' + past.length + ')</summary><ul class="list card">' + past.reverse().map(function (s) { return '<li>' + esc(RL.prettyDate(s.date)) + ' · ' + esc(gigPlace(s)) + ' · ' + esc(RL.prettyTime(s.start)) + '–' + esc(s.actualEnd || s.end ? RL.prettyTime(s.actualEnd || s.end) : 'close') + '</li>'; }).join('') + '</ul></details>' : '') + '<p class="how"><a class="btn ghost" href="#/lineup">Full line-up 📅</a><button class="btn ghost" id="how">How it works 🎧</button></p></div>';
+      (past.length ? '<details class="block"><summary>In the bag this month (' + past.length + ')</summary><ul class="list card">' + past.reverse().map(function (s) { return '<li>' + esc(RL.prettyDate(s.date)) + ' · ' + esc(gigPlace(s)) + ' · ' + esc(RL.prettyTime(s.start)) + '–' + esc(s.actualEnd || s.end ? RL.prettyTime(s.actualEnd || s.end) : 'close') + '</li>'; }).join('') + '</ul></details>' : '') + '<p class="how"><a class="btn ghost" href="#/lineup' + (store.get('me') === ME.t ? '' : '?t=' + encodeURIComponent(ME.t)) + '">Who’s spinning? 📅</a><button class="btn ghost" id="how">How it works 🎧</button></p></div>';
     var byId = function (id) { return ME.shifts.filter(function (x) { return x.id === id; })[0]; }, each = function (k, fn) { $$('[data-' + k + ']', main).forEach(function (b) { b.onclick = function () { fn(b, b.dataset[k]); }; }); };
     $('#notme', main).onclick = function () { openSheet('Not ' + ME.person.name + '?', '<p>This phone will forget this page. You’ll need Google or your own link to get back in.</p><div class="row" style="margin-top:14px"><button class="btn go" id="y">Switch</button><button class="btn" id="n">Stay here</button></div>', function (sh) { $('#y', sh).onclick = function () { closeSheet(true); forgetMe(); }; $('#n', sh).onclick = function () { closeSheet(true); }; }); };
     each('c', function (b, id) { meSave(b, 'Confirming…', function () { return meApi('me.confirm', { shiftId: id }); }, 'You’re in ✅ See you there'); });
@@ -2600,7 +2620,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   }
   /** Things waiting on the DJ: an event invite, or a month they haven't sent. */
   function meNotes() {
-    var mine = myRows(), link = '#/me?t=' + encodeURIComponent(ME.t) + '&tab=avail', out = [];
+    var mine = myRows(), link = meUrl(ME.t, 'avail'), out = [];
     ME.asked.forEach(function (id) { var e = meEvent(id); if (e && !RL.availability(ME.person.id, evShift(e), mine)) out.push('<div class="note amber row spread"><p class="grow"><b>Keen for ' + esc(e.name) + '?</b> ' + esc(RL.prettyDate(e.date)) + (e.location ? ' at ' + esc(e.location) : '') + '</p><a class="btn" href="' + link + '">Answer</a></div>'); });
     ME.months.forEach(function (m, i) {
       if (m <= tonight().slice(0, 7) || mine.some(function (a) { return a.date.slice(0, 7) === m && a.venue !== 'EVENTS'; }) || !availNights(m).length) return;
@@ -2781,17 +2801,17 @@ if (typeof module !== 'undefined') module.exports = RL;
 
   /** Who's on at the places a DJ plays, plus any event they're on. The roster only sends those. */
   var luVenue = '';
-  function lineup() {
-    var t = store.get('me'); if (!t) return front();
-    var main = shell('Full line-up', '', loading('Spinning up the line-up…'));
+  function lineup(route) {
+    var t = route.q.t || store.get('me'); if (!t) return front();
+    var main = shell('Who’s spinning?', '', loading('Spinning up the line-up…'));
     api('me.lineup', { t: t }).then(function (r) {
       r.venues.forEach(function (v) { lineNames[v.code] = v.name; }); if (!r.venues.some(function (v) { return v.code === luVenue; })) luVenue = '';
       var draw = function () {
         var f = function (x) { return !luVenue || x.venue === luVenue; };
-        main.innerHTML = '<h1>Who’s spinning?</h1><p class="muted">Just the spots you play. Keep it in the crew 🤫</p>' + (r.venues.length < 2 ? '' : '<div class="chips" role="group" aria-label="Venue" style="margin-top:14px"><button class="chip" data-v="" aria-pressed="' + !luVenue + '">All</button>' + r.venues.map(function (v) { return '<button class="chip" data-v="' + esc(v.code) + '" aria-pressed="' + (luVenue === v.code) + '">' + esc(shortVenue(v.code)) + '</button>'; }).join('') + '</div>') + lineupHtml(r.lineup.filter(f), r.closures.filter(f), true) + '<p style="margin-top:32px"><a class="btn" href="#/me">Back to my gigs</a></p>';
+        main.innerHTML = '<h1>Who’s spinning?</h1><p class="muted">Just the spots you play. Keep it in the crew 🤫</p>' + (r.venues.length < 2 ? '' : '<div class="chips" role="group" aria-label="Venue" style="margin-top:14px"><button class="chip" data-v="" aria-pressed="' + !luVenue + '">All</button>' + r.venues.map(function (v) { return '<button class="chip" data-v="' + esc(v.code) + '" aria-pressed="' + (luVenue === v.code) + '">' + esc(shortVenue(v.code)) + '</button>'; }).join('') + '</div>') + lineupHtml(r.lineup.filter(f), r.closures.filter(f), true) + '<p style="margin-top:32px"><a class="btn" href="' + meUrl(t) + '">Back to my gigs</a></p>';
         $$('[data-v]', main).forEach(function (b) { b.onclick = function () { luVenue = b.dataset.v; draw(); $('[data-v="' + luVenue + '"]', main).focus({ preventScroll: true }); }; });
       }; draw();
-    }).catch(function (e) { if (/out of date/.test(e.message)) e = new Error('This page needs the newest code in the roster sheet first.'); loadFail(main, e, lineup); });
+    }).catch(function (e) { if (/out of date/.test(e.message)) e = new Error('This page isn’t switched on yet. Check back soon 🙌'); loadFail(main, e, function () { lineup(route); }); });
   }
 
   // ================================================================ router
@@ -2805,7 +2825,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     if (page === 'me') return me(r);
     if (page === 'join') return join();
     if (page === 'client') return client(r);
-    if (page === 'lineup') return lineup();
+    if (page === 'lineup') return lineup(r);
     return front();
   }
   window.addEventListener('hashchange', function () { route_(); window.scrollTo(0, 0); var m = $('#main'); if (m) m.focus({ preventScroll: true }); });
