@@ -57,11 +57,12 @@ button { touch-action: manipulation; }
 .top { position: sticky; top: 0; z-index: 10; background: var(--booth); border-bottom: 1px solid var(--line); }
 .top-in { max-width: 1200px; margin: 0 auto; padding: 10px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
 .brand { display: flex; align-items: center; gap: 10px; min-height: 36px; padding-bottom: 8px; }
-.brand b { font-weight: 900; font-stretch: 62%; font-variation-settings: 'wdth' 62; font-size: 28px; color: var(--red); line-height: 1; }
+.brand img { display: block; flex: 0 1 200px; width: 200px; min-width: 0; height: auto; }
 .brand span { color: var(--muted); font-size: 15px; }
-.brand img { display: block; width: min(278px, 100%); height: auto; margin: 2px 0 6px; }
-@media (min-width: 760px) { .brand img { width: 354px; } }
-.brand .stamp { margin-left: auto; text-align: right; }
+.brand.big img { flex-basis: auto; width: min(278px, 100%); margin: 2px 0 6px; }
+@media (min-width: 760px) { .brand img { flex-basis: 240px; width: 240px; } .brand span { margin-left: 6px; } .brand.big img { width: 354px; } }
+@media (max-width: 480px) { .brand:has(.stamp) > span { display: none; } } /* the tabs already say where you are */
+.brand .stamp { margin-left: auto; text-align: right; flex: none; white-space: nowrap; }
 .tabs { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; }
 .addr { display: inline-flex; align-items: center; min-height: var(--tap); }
 .tabs.more { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); }
@@ -1098,7 +1099,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     var views = [['#/', 'Public', ''], ['#/desk', 'You (the desk)', 'desk'], ['#/me?t=demo-mu', 'A DJ (Mu)', 'me'], ['#/join', 'New sign-up', 'join'], ['#/client?c=demo-lkf', 'A venue', 'client']];
     app.innerHTML = '<a class="skip" href="#main">Skip to the page</a>' +
       (DEMO ? '<div class="preview"><div><p>Preview, set to 1 December. Nothing is saved or sent.</p><nav aria-label="Preview as">' + views.map(function (v) { return '<a href="' + v[0] + '"' + (v[2] === here ? ' aria-current="page"' : '') + '>' + v[1] + '</a>'; }).join('') + '</nav></div></div>' : window.RL_TEST ? '<div class="preview"><div><p>Test site 🧪 This isn’t the real roster.' + (here === 'desk' ? ' Every email comes to you and nobody else.' : '') + '</p></div></div>' : '') +
-      '<header class="top"><div class="top-in"><div class="brand">' + (logo ? '<img src="' + window.RL_LOGO + '" width="960" height="152" alt="Redline Artistry">' : '<b>REDLINE</b><span>' + esc(sub) + '</span>') + (stamp == null ? '' : '<button class="btn ghost small stamp" id="fresh" aria-label="Updated ' + clock(stamp) + '. Refresh">Updated ' + clock(stamp) + ' ' + ico('refresh') + '</button>') + '</div>' +
+      '<header class="top"><div class="top-in"><div class="brand' + (logo ? ' big' : '') + '"><img src="' + window.RL_LOGO + '" width="960" height="152" alt="Redline Artistry">' + (logo ? '' : '<span>' + esc(sub) + '</span>') + (stamp == null ? '' : '<button class="btn ghost small stamp" id="fresh" aria-label="Updated ' + clock(stamp) + '. Refresh">Updated ' + clock(stamp) + ' ' + ico('refresh') + '</button>') + '</div>' +
       (tabs ? '<nav class="tabs" aria-label="Sections">' + tabs + '</nav>' : '') + '</div></header><main id="main" tabindex="-1">' + (body || '') + '</main>';
     document.title = sub + ' · REDLINE Roster';
     $('.skip').onclick = function (e) { e.preventDefault(); $('#main').focus(); };
