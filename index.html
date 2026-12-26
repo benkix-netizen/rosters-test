@@ -146,6 +146,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { padding: 0
   .chip:not([aria-pressed="true"]):hover { background: var(--panel2); }
   .seg button:not([aria-pressed="true"]):hover { background: var(--panel3); }
   button.set:hover { background: var(--panel3); }
+  .dots:hover { background: var(--panel3); color: var(--text); } .pick:hover { border-color: var(--text); }
   .m-set:hover { background: var(--panel3); }
   .menu > div .btn:hover { background: var(--panel); }
   .x:hover { background: var(--panel2); }
@@ -187,6 +188,16 @@ button.set { cursor: pointer; transition: background-color .15s; }
 .set.live { border-color: var(--green); background: var(--green-wash); }
 .set.cancelled { background: transparent; border-color: var(--line); } .set.cancelled .who { text-decoration: line-through; color: var(--muted); }
 .shut { color: var(--muted); display: flex; align-items: center; gap: 8px; min-height: var(--tap); }
+
+/* a set you can still change: pick from the list, like the old sheet */
+.pick { display: block; width: 100%; min-height: var(--tap); padding: 0 32px 0 11px; font-size: 16px; font-weight: 700; text-overflow: ellipsis; color: var(--text); border: 1px solid var(--edge); border-radius: 8px; appearance: none; cursor: pointer;
+  background: var(--panel3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23BBABAF' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 11px center; }
+.pick option, .pick optgroup { color: var(--text); background: var(--panel3); font-weight: 500; } .pick optgroup { color: var(--muted); font-weight: 700; }
+.open > .pick, .open .who > .pick { color: var(--amber); } .cover > .pick, .cover .who > .pick { color: var(--red-text); }
+.set.can { grid-template-columns: 52px minmax(0, 1fr) var(--tap); gap: 8px; padding: 8px 2px 8px 11px; } .set.can .pick { max-width: 420px; } .set.can .pos { margin: 5px 0 0; }
+.dots { display: grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0; background: transparent; border: 0; border-radius: 8px; color: var(--muted); cursor: pointer; }
+.m-pick { display: grid; grid-template-columns: 104px minmax(0, 1fr) var(--tap); gap: 4px; align-items: center; } .m-pick .t { font-size: 14px; line-height: 1.3; color: var(--muted); font-variant-numeric: tabular-nums; }
+.m-venue > .m-sets { flex: 1; min-width: 0; } .m-sets:has(> .m-pick) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 6px 10px; }
 
 /* month at a glance */
 .m-night { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 14px; border-top: 1px solid var(--line); padding: 10px 0; }
@@ -251,6 +262,9 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 
 .toasts { position: fixed; left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 60; display: grid; justify-items: center; gap: 8px; pointer-events: none; padding: 0 16px; }
 @supports selector(:has(*)) { body:has(.sendbar) .toasts { bottom: calc(92px + env(safe-area-inset-bottom)); } }
+.saving { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: max(20px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 12px; font-weight: 700; background: var(--panel3); border: 1px solid var(--edge); box-shadow: 0 10px 28px rgba(8, 3, 4, .5); }
+.saving.done { color: var(--green); border-color: #2F7055; background: var(--green-wash); } .saving.stuck { background: var(--red-wash); border-color: #7C383B; } .saving .btn { flex: none; }
+@supports selector(:has(*)) { body:has(.saving) .toasts { bottom: calc(92px + env(safe-area-inset-bottom)); } }
 body.locked .toasts { bottom: auto; top: max(12px, env(safe-area-inset-top)); }
 .toast { background: var(--text); color: var(--booth); padding: 12px 18px; border-radius: 12px; font-weight: 700; max-width: 560px; box-shadow: 0 10px 28px rgba(8, 3, 4, .5); animation: up .24s var(--ease); }
 .toast.err { background: var(--red-fill); color: #fff; }
@@ -988,7 +1002,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   /** Off by default. Auto-fill and ranked picking only exist if the owner switches them on in Setup. */
   var extras = function () { return store.get('extras') === '1'; };
 
-  var ICONS = { check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', lock: '<rect x="5.5" y="11" width="13" height="8.5" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
+  var ICONS = { more: '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" style="stroke-width:3.4"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', lock: '<rect x="5.5" y="11" width="13" height="8.5" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
     left: '<path d="M14.5 6l-6 6 6 6"/>', right: '<path d="M9.5 6l6 6-6 6"/>', x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M12 12.5v5M9.5 15h5"/>',
     copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>', refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4.5V9H15"/>', plus: '<path d="M12 5.5v13M5.5 12h13"/>', alert: '<path d="M12 4.5l8.5 14.5h-17zM12 10.5v3.5M12 16.6v.1"/>' };
   function ico(n) { return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[n] + '</svg>'; }
@@ -1028,6 +1042,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   /** Runs a save from a button: blocks double taps, says what it's doing, puts the button back if it fails. Resolves undefined on failure. */
   function run(btn, label, job) {
     if (!btn || btn.getAttribute('aria-busy') === 'true') return Promise.resolve();
+    $$('.toast.err').forEach(function (t) { t.remove(); }); // last time's error isn't this time's
     var was = btn.innerHTML; btn.setAttribute('aria-busy', 'true'); btn.disabled = true; if (label) btn.textContent = label;
     var back = function () { if (btn.isConnected) { btn.removeAttribute('aria-busy'); btn.disabled = false; btn.innerHTML = was; } };
     return job().then(function (r) { back(); return r === undefined ? true : r; }, function (e) { back(); fail(e); });
@@ -1036,7 +1051,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   function savedOnly() { toast('That saved ✅ but the page couldn’t refresh, so it still shows the old version. Tap “Updated” at the top to try again.', true); }
   /** run() a save, then close, say so and redraw the desk. */
   function save(btn, label, job, msg) {
-    return run(btn, label, job).then(function (r) { if (!r) return; closeSheet(true); if (msg) toast(typeof msg === 'function' ? msg(r) : msg); return reload().catch(savedOnly); }).catch(fail);
+    return run(btn, label, job).then(function (r) { if (!r) return; closeSheet(true); if (msg) toast(typeof msg === 'function' ? msg(r) : msg); return r.shift ? landed(r) : reload().catch(savedOnly); }).catch(fail);
   }
   function loadFail(main, e, again) {
     main.innerHTML = '<div class="note red"><p><b>' + esc(e.message || 'That didn’t load.') + '</b></p><p class="small">Nothing has been changed.</p><button class="btn" id="again" style="margin-top:10px">' + ico('refresh') + 'Try again</button></div>';
@@ -1183,14 +1198,95 @@ if (typeof module !== 'undefined') module.exports = RL;
       $('#fresh').onclick = function () { run(this, 'Checking…', reload).then(function (r) { if (r) toast('Up to date'); }); };
       return ({ roster: deskRoster, avail: deskAvail, events: deskEvents, people: deskPeople, log: deskLog, month: deskMonth, hours: deskHours, setup: deskSetup }[tab] || deskRoster)(main);
     }
-    api('admin.bootstrap', { key: deskKey }).then(function (r) { D = r; deskAt = nowMin(); route_(); }).catch(function (e) {
+    fetchDesk().then(function () { route_(); }).catch(function (e) {
       loadFail(main, e, function () { route_(); });
       if (!e.offline) { main.insertAdjacentHTML('beforeend', '<button class="btn" id="out">Use a different key</button>'); $('#out', main).onclick = function () { store.set('key', ''); route_(); }; }
     });
   }
-  /** Fetch again and redraw in place, keeping your spot on the page. */
-  function reload() { return api('admin.bootstrap', { key: deskKey }).then(function (r) { D = r; deskAt = nowMin(); var y = window.scrollY; route_(); window.scrollTo(0, y); return true; }); }
-  function adm(action, body) { return api(action, Object.assign({ key: deskKey }, body)); }
+  /** Draw the page again without losing your spot. */
+  function redraw() { var y = window.scrollY; route_(); window.scrollTo(0, y); return true; }
+  /** The whole roster, fresh. Picks still on their way are put back on top, and if something changed meanwhile it's fetched again. */
+  function fetchDesk() {
+    var from = tick, was = changes;
+    return api('admin.bootstrap', { key: deskKey }).then(function (r) {
+      if (was !== changes) return fetchDesk();
+      Object.keys(picks).forEach(function (id) {
+        var p = picks[id], s = r.shifts.filter(function (x) { return x.id === id; })[0];
+        if (p.done && p.done <= from) delete picks[id]; else if (s) { if (!p.done) p.was = bookedAs(s); book(s, p.pid); }
+      });
+      D = r; deskAt = nowMin(); return r;
+    });
+  }
+  /** Fetch again and redraw in place. Picks still being saved go first. */
+  function reload() { return settled().catch(function (e) { if (e.offline) throw e; }).then(fetchDesk).then(redraw); }
+  /** Everything the desk does waits for quick picks to land first, so Publish never runs ahead of them. */
+  function adm(action, body) { var go = function () { return api(action, Object.assign({ key: deskKey }, body)); }; return unsaved().length ? settled().then(go) : go(); }
+  /** A save told us what the set looks like now. Show that straight away, then catch up on everything else quietly. */
+  function landed(r) {
+    var i = D.shifts.map(function (x) { return x.id; }).indexOf(r.shift.id); changes++;
+    if (i < 0) D.shifts.push(r.shift); else D.shifts[i] = r.shift;
+    if (r.log) D.log.push(r.log);
+    if (!alive(r.shift)) D.requests = D.requests.filter(function (x) { return x.shiftId !== r.shift.id; });
+    redraw();
+    fetchDesk().then(function () { var on = document.activeElement; if (parseHash().path[0] === 'desk' && !$('.sheet') && !(on && /^(SELECT|INPUT|TEXTAREA)$/.test(on.tagName))) redraw(); }).catch(function () {});
+    return true;
+  }
+
+  // ---------------------------------------------------------------- quick picks
+  // Filling drafts is most of the job, so a pick shows at once and saves behind you, three at a time.
+  // It only says "saved" once the roster has said so.
+  var picks = {}, inAir = {}, tick = 0, changes = 0, stuck = false, refused = '', sendSoon = 0, waiting = [];
+  function unsaved() { return Object.keys(picks).filter(function (id) { return !picks[id].done; }); }
+  function bookedAs(s) { return { personId: s.personId || '', status: s.status, confirmedAt: s.confirmedAt || '' }; }
+  function book(s, pid) { s.personId = pid; s.status = pid ? 'assigned' : 'open'; s.confirmedAt = ''; }
+  function quickPick(s, pid, odd) {
+    var old = picks[s.id];
+    picks[s.id] = { pid: pid, note: odd ? 'override' : '', key: deskKey, was: old && !old.done ? old.was : bookedAs(s), done: 0 };
+    book(s, pid); stuck = false; redraw(); savingBar();
+    clearTimeout(sendSoon); sendSoon = setTimeout(sendPicks, 350);
+    var n = $('[data-pick="' + s.id + '"]'); if (n) n.focus({ preventScroll: true });
+  }
+  function sendPicks() {
+    clearTimeout(sendSoon);
+    unsaved().forEach(function (id) {
+      if (stuck || inAir[id] || Object.keys(inAir).length >= 3) return;
+      var p = picks[id], go = function () { return api('admin.assign', { key: p.key, shiftId: id, personId: p.pid, reason: '', note: p.note, notify: false }); };
+      inAir[id] = 1;
+      go().catch(function (e) { if (!e.offline) throw e; return new Promise(function (r) { setTimeout(r, 1500); }).then(go); }).then(function (r) {
+        var s = D && D.shifts && D.shifts.filter(function (x) { return x.id === id; })[0];
+        if (picks[id] !== p) picks[id].was = bookedAs(r.shift); else { p.done = ++tick; if (s) Object.assign(s, r.shift); }
+      }, function (e) {
+        if (e.offline) { stuck = true; return; }
+        if (picks[id] !== p) return;
+        var s = D && D.shifts && D.shifts.filter(function (x) { return x.id === id; })[0];
+        delete picks[id]; if (s) Object.assign(s, p.was);
+        refused = (s ? RL.prettyDate(s.date) + ', ' + timeRange(s) + ' didn’t save. ' : 'One pick didn’t save. ') + e.message; toast(refused, true);
+      }).then(function () {
+        delete inAir[id]; var n = $('[data-state="' + id + '"]'), s = n && D.shifts.filter(function (x) { return x.id === id; })[0]; if (s) n.innerHTML = setState(s).join(' · ');
+        sendPicks(); savingBar();
+        if (unsaved().length && !(stuck && !Object.keys(inAir).length)) return;
+        var list = waiting, bad = refused; waiting = [];
+        if (stuck) { var e = new Error('Couldn’t connect, so your last picks aren’t saved yet. Check your signal and try again.'); e.offline = true; return list.forEach(function (w) { w[1](e); }); }
+        refused = ''; list.forEach(function (w) { if (bad) w[1](new Error(bad + ' Nothing else was changed.')); else w[0](); });
+        if (bad) reload().catch(function () {}); // see what the roster really says
+      });
+    });
+  }
+  /** Resolves once every pick has landed. */
+  function settled() { return !unsaved().length ? Promise.resolve() : new Promise(function (ok, no) { waiting.push([ok, no]); stuck = false; sendPicks(); savingBar(); }); }
+  function savingBar() {
+    var n = unsaved().length, b = $('.saving'); if (!n && refused && b) b.remove(); // the message says which one didn't
+    if (!n && (!b || refused)) return;
+    if (!b) { b = document.createElement('div'); b.setAttribute('role', 'status'); document.body.appendChild(b); }
+    var how = !n ? 'done' : stuck ? 'stuck' : 'going'; if (how === b._how && how !== 'stuck') return;
+    b._how = how; b.className = 'saving ' + how; clearTimeout(b._t);
+    if (how === 'stuck') { b.innerHTML = '<span>No signal. <b>' + plural(n, 'pick isn’t', 'picks aren’t') + ' saved yet.</b></span><button class="btn">Try again</button>'; $('.btn', b).onclick = again; return; }
+    b.textContent = how === 'going' ? 'Saving…' : DEMO ? 'Done ✅ (preview only)' : 'All saved ✅';
+    if (how === 'done') b._t = setTimeout(function () { b.remove(); }, 1800);
+  }
+  function again() { if (!unsaved().length) return; stuck = false; savingBar(); sendPicks(); }
+  window.addEventListener('online', again);
+  window.addEventListener('beforeunload', function (e) { if (unsaved().length) { e.preventDefault(); e.returnValue = ''; } });
 
   function rctx() { return { people: D.people, access: D.access, avail: D.avail, shifts: D.shifts, log: D.log.map(function (l) { var c = Object.assign({}, l); c.at = +l.at; return c; }), venues: D.venues, events: D.events, nowLocalMin: nowMin(), threshold: D.threshold, punctuality: D.punctuality }; }
   var person = function (id) { return D.people.filter(function (x) { return x.id === id; })[0]; };
@@ -1205,9 +1301,16 @@ if (typeof module !== 'undefined') module.exports = RL;
   /** Table that can scroll sideways on a phone, reachable by keyboard. */
   var wide = function (label, html) { return '<div class="card scroll-x" tabindex="0" role="region" aria-label="' + esc(label) + '" style="margin-top:12px"><table>' + html + '</table></div>'; };
 
+  /** RL.choices, looking only at the sets around that month and the answers for that night, so a full month still draws fast on a phone. */
+  function choices(s, ctx) {
+    var m = s.date.slice(0, 7), near = ctx._near = ctx._near || {};
+    if (!ctx._answers) { ctx._answers = {}; ctx.avail.forEach(function (a) { (ctx._answers[a.date] = ctx._answers[a.date] || []).push(a); }); }
+    if (!near[m]) { var a = RL.isoFromDayNum(RL.dayNum(m + '-01') - 2), z = RL.isoFromDayNum(RL.dayNum(m + '-28') + 5); near[m] = ctx.shifts.filter(function (x) { return x.date >= a && x.date <= z && x.personId; }); }
+    return RL.choices(s, Object.assign({}, ctx, { shifts: near[m], avail: ctx._answers[s.date] || [] }));
+  }
   /** "2 yes · 1 maybe" for a set nobody is on yet. Counts only people who could actually do it. */
-  function whoFree(s, ctx) {
-    var y = 0, m = 0; RL.choices(s, ctx).forEach(function (c) { if (c.block || c.clash.length) return; if (c.answer === 'yes') y++; else if (c.answer === 'maybe') m++; });
+  function whoFree(s, ctx, rows) {
+    var y = 0, m = 0; (rows || choices(s, ctx)).forEach(function (c) { if (c.block || c.clash.length) return; if (c.answer === 'yes') y++; else if (c.answer === 'maybe') m++; });
     return y || m ? [y ? y + ' yes' : '', m ? m + ' maybe' : ''].filter(Boolean).join(' · ') : 'nobody free yet';
   }
 
@@ -1258,7 +1361,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     each('autofill', function (b, v) { autofillSheet(v); });
     each('gen', function (b, v) { generateSheet(v); });
   }
-  function bindSets(main) { $$('[data-open]', main).forEach(function (b) { b.onclick = function () { slotSheet(b.dataset.open, b.dataset.req); }; }); }
+  function bindSets(main) { bindPicks(main); $$('[data-open]', main).forEach(function (b) { b.onclick = function () { slotSheet(b.dataset.open, b.dataset.req); }; }); }
   var inTurn = function (list, fn) { return list.reduce(function (p, x) { return p.then(function (n) { return fn(x).then(function (r) { return n + r.added; }); }); }, Promise.resolve(0)); };
   /** Reopening puts the usual empty sets back as drafts, night by night. */
   function reopen(btn, venue, from, to) {
@@ -1299,16 +1402,49 @@ if (typeof module !== 'undefined') module.exports = RL;
     }).join('');
   }
 
+  /** Everyone who could do a set, by what they said. */
+  function sorted(rows) {
+    var g = { yes: [], maybe: [], blank: [], other: [] };
+    rows.forEach(function (c) { (c.block || c.clash.length || c.answer === 'no' ? g.other : c.answer === 'yes' ? g.yes : c.answer === 'maybe' ? g.maybe : g.blank).push(c); });
+    return g;
+  }
+  var whereAt = function (x) { return placeOf(x) + ' ' + timeRange(x); };
+  /** Sets that haven't finished get a dropdown, like the old sheet. Drafts save as you pick; published ones open the set, because swaps need a reason. */
+  var canPick = function (s) { return alive(s) && RL.phase(s, nowMin()) !== 'past'; };
+  function picker(s, ctx, rows) {
+    var g = sorted(rows), opt = function (c) {
+      var bits = c.block ? [c.block] : c.clash.length ? ['booked: ' + whereAt(c.clash[0])] : c.answer === 'no' ? ['said no'] : [plural(c.load, 'set')];
+      if (!c.block && !c.clash.length) c.near.forEach(function (n) { bits.push((RL.window(n)[0] >= RL.window(s)[1] ? 'then ' : 'after ') + whereAt(n)); });
+      if (c.note) bits.push('“' + c.note + '”');
+      return c.personId === s.personId ? '' : '<option value="' + esc(c.personId) + '">' + esc(c.name + ' · ' + bits.join(' · ')) + '</option>';
+    }, group = function (label, list) { var h = list.map(opt).join(''); return h ? '<optgroup label="' + label + '">' + h + '</optgroup>' : ''; };
+    return '<select class="pick" data-pick="' + esc(s.id) + '" aria-label="' + esc(RL.prettyDate(s.date) + ', ' + placeOf(s) + ', ' + s.position + ', ' + timeRange(s)) + '">' +
+      (s.personId ? '<option value="' + esc(s.personId) + '" selected>' + esc(pname(s.personId)) + '</option><option value="">Take ' + esc(pname(s.personId)) + ' off</option>' : '<option value="" selected>' + (s.status === 'cover' ? 'Needs cover' : 'Open') + ' · ' + whoFree(s, ctx, rows) + '</option>') +
+      group('Said yes', g.yes) + group('Maybe, if you’re stuck', g.maybe) + group('Haven’t answered', g.blank) + group('Said no, booked or not on this list', g.other) +
+      '<optgroup label="Something else"><option value="+">Type a name…</option></optgroup></select>';
+  }
+  function bindPicks(main) {
+    $$('[data-pick]', main).forEach(function (n) {
+      n.onchange = function () {
+        var id = n.dataset.pick, v = n.value, s = D.shifts.filter(function (x) { return x.id === id; })[0]; if (!s) return;
+        if (v === '+' || s.published) { n.value = s.personId || ''; return slotSheet(id, '', v === '+' ? { type: true } : v ? { pid: v } : { off: true }); }
+        var c = choices(s, rctx()).filter(function (x) { return x.personId === v; })[0]; quickPick(s, v, c && (c.block || c.clash.length));
+      };
+    });
+  }
+
   function setState(s) {
-    if (!alive(s)) return 'Removed';
+    if (!alive(s)) return ['Removed'];
+    if (picks[s.id] && !picks[s.id].done) return ['<span class="warn">' + (stuck ? 'Not saved yet' : 'Saving…') + '</span>'];
     var ph = RL.phase(s, nowMin()), bits = [];
     if (s.personId && ph === 'now') bits.push('<span class="pill green">On now</span>');
     if (!s.published) bits.push('<span class="pill amber">Draft</span>');
     else if (s.status === 'confirmed') bits.push('<span class="good">' + ico('check') + ' Confirmed</span>');
     else if (s.personId && ph !== 'past') bits.push('Not confirmed');
     if (s.actualEnd) bits.push('Finished ' + esc(RL.prettyTime(s.actualEnd)));
-    return bits.join('<br>');
+    return bits;
   }
+  function moreBtn(s) { return '<button class="dots" data-open="' + esc(s.id) + '" aria-label="Times, notes and more for ' + esc(RL.prettyDate(s.date) + ', ' + timeRange(s)) + '">' + ico('more') + '</button>'; }
   function setCard(s, ctx, vby, eby) {
     var h = Math.max(1, Math.min(3, RL.hours(s) / 1.5)), flags = [], ph = RL.phase(s, nowMin());
     if (s.personId && alive(s)) {
@@ -1318,8 +1454,10 @@ if (typeof module !== 'undefined') module.exports = RL;
       if (extras()) { var rel = RL.reliability(s.personId, ctx.log, ctx.nowLocalMin); if (rel.score >= D.threshold) flags.push('<span class="warn">Reliability ' + rel.score + '</span>'); }
     }
     var empty = !s.personId && alive(s), who = s.personId ? pname(s.personId) : s.status === 'cover' ? 'Needs cover' : 'Open';
-    return '<button class="set ' + (!alive(s) ? 'cancelled' : s.status === 'cover' ? 'cover' : empty ? 'open' : ph === 'now' ? 'live' : '') + '" style="--h:' + h.toFixed(2) + '" data-open="' + esc(s.id) + '"><span class="t">' + (s.start ? esc(RL.prettyTime(s.start)) + '<br>' + esc(s.end ? RL.prettyTime(s.end) : 'close') : 'Time<br>TBC') + '</span>' +
-      '<span class="who">' + esc(who) + '<span class="pos">' + esc(s.position) + (empty && ph !== 'past' ? ' · ' + whoFree(s, ctx) : '') + (s.notes ? ' · ' + esc(s.notes) : '') + '</span></span><span class="st">' + setState(s) + (flags.length ? '<br>' + flags.join('<br>') : '') + '</span></button>';
+    var look = (!alive(s) ? 'cancelled' : s.status === 'cover' ? 'cover' : empty ? 'open' : ph === 'now' ? 'live' : '') + '" style="--h:' + h.toFixed(2) + '"', time = '<span class="t">' + (s.start ? esc(RL.prettyTime(s.start)) + '<br>' + esc(s.end ? RL.prettyTime(s.end) : 'close') : 'Time<br>TBC') + '</span>';
+    if (canPick(s)) return '<div class="set can ' + look + '>' + time + '<div class="who">' + picker(s, ctx, choices(s, ctx)) + '<p class="pos">' + esc(s.position) + (s.notes ? ' · ' + esc(s.notes) : '') + ' · <span data-state="' + esc(s.id) + '">' + setState(s).join(' · ') + '</span>' + (flags.length ? '<br>' + flags.join(' ') : '') + '</p></div>' + moreBtn(s) + '</div>';
+    return '<button class="set ' + look + ' data-open="' + esc(s.id) + '">' + time +
+      '<span class="who">' + esc(who) + '<span class="pos">' + esc(s.position) + (s.notes ? ' · ' + esc(s.notes) : '') + '</span></span><span class="st">' + setState(s).join('<br>') + (flags.length ? '<br>' + flags.join('<br>') : '') + '</span></button>';
   }
   /** Sets grouped by room, in time order. Regular venues have a single nameless room. */
   function byRoom(sets, draw) {
@@ -1365,6 +1503,7 @@ if (typeof module !== 'undefined') module.exports = RL;
         if (!sets.length) return v.code !== 'EVENTS' && isShut(v.code, iso) ? '<div class="m-venue">' + vtag(v.code) + '<span class="shut">' + ico('lock') + 'Closed</span></div>' : '';
         return '<div class="m-venue">' + vtag(v.code) + '<div class="m-sets">' + sets.map(function (s) {
           var past = RL.phase(s, nowMin()) === 'past';
+          if (canPick(s)) return '<div class="m-pick' + (s.status === 'cover' ? ' cover' : s.personId ? '' : ' open') + '"><span class="t">' + esc(timeRange(s)) + (s.room ? '<br>' + esc(s.room) : '') + (s.personId && s.status === 'confirmed' ? '<br><span class="good">' + ico('check') + ' Confirmed</span>' : '') + '</span>' + picker(s, ctx, choices(s, ctx)) + moreBtn(s) + '</div>';
           return '<button class="m-set' + (s.status === 'cover' ? ' cover' : s.personId ? '' : ' open') + '" data-open="' + esc(s.id) + '">' + esc(s.personId ? pname(s.personId) : s.status === 'cover' ? 'Needs cover' : 'Open') + (s.personId && s.status === 'confirmed' ? ' <span class="good">' + ico('check') + '<span class="vh">confirmed</span></span>' : '') +
             '<small>' + esc(timeRange(s)) + (s.room ? ' · ' + esc(s.room) : '') + (s.personId || past ? '' : '<br>' + whoFree(s, ctx)) + '</small></button>';
         }).join('') + '</div></div>';
@@ -1508,14 +1647,12 @@ if (typeof module !== 'undefined') module.exports = RL;
     reachOut({ title: 'Let ' + p.name + ' know', intro: esc(p.name) + ' is on the roster. Nothing has been sent.', text: bookedText(p, s), who: [] });
   }
 
-  function slotSheet(id, reqId) {
+  function slotSheet(id, reqId, start) {
     var s = D.shifts.filter(function (x) { return x.id === id; })[0]; if (!s) return;
     var ctx = rctx(), cur = s.personId ? person(s.personId) : null, curName = cur ? cur.name : '', live = !!s.published, dead = !alive(s), ph = RL.phase(s, nowMin());
     var reqs = D.requests.filter(function (x) { return x.shiftId === s.id; }), req = reqs.filter(function (x) { return x.id === reqId; })[0] || reqs[0];
-    var rows = RL.choices(s, ctx), g = { yes: [], maybe: [], blank: [], other: [] };
-    rows.forEach(function (c) { (c.block || c.clash.length || c.answer === 'no' ? g.other : c.answer === 'yes' ? g.yes : c.answer === 'maybe' ? g.maybe : g.blank).push(c); });
+    var rows = choices(s, ctx), g = sorted(rows), where = whereAt;
     if (extras()) { var order = {}; var rk = RL.rank(s, ctx); rk.good.concat(rk.other).forEach(function (x, i) { order[x.personId] = i; }); Object.keys(g).forEach(function (k) { g[k].sort(function (a, b) { return order[a.personId] - order[b.personId]; }); }); }
-    var where = function (x) { return placeOf(x) + ' ' + timeRange(x); };
     var cand = function (c) {
       var meta = [plural(c.load, 'set') + ' this month'];
       if (c.note) meta.push('“' + esc(c.note) + '”');
@@ -1579,17 +1716,21 @@ if (typeof module !== 'undefined') module.exports = RL;
       var finish = function (label, job, msg, next) {
         return run(saveBtn, label, function () {
           return job().then(function (r) { return reqs.reduce(function (p, x) { return p.then(function () { return adm('admin.closeRequest', { reqId: x.id }); }); }, Promise.resolve()).then(function () { return r; }); });
-        }).then(function (r) { if (!r) return; closeSheet(true); if (!next) toast(typeof msg === 'function' ? msg(r) : msg); return reload().then(function () { if (next) next(r); }, savedOnly); }).catch(fail);
+        }).then(function (r) { if (!r) return; closeSheet(true); if (!next) toast(typeof msg === 'function' ? msg(r) : msg);
+          if (r.shift) { D.requests = D.requests.filter(function (x) { return x.shiftId !== s.id; }); landed(r); if (next) next(r); return; }
+          return reload().then(function () { if (next) next(r); }, savedOnly); }).catch(fail);
       };
       saveBtn.onclick = function () {
         var note = $('#note', sh).value.trim(), box = $('#notify', sh), mail = !!(box && box.checked), c = row();
         var told = function (m) { return function (r) { return m + (mail && r.emailed === 0 ? '. The email didn’t go out, so let them know' : ''); }; };
         if (act === 'remove') return finish('Removing…', function () { return adm('admin.cancelShift', { shiftId: s.id, reason: reason || '', note: note }); }, 'Set removed' + (cur && live ? '. Let ' + curName + ' know' : ''));
         if (act === 'cover') return finish('Checking who’s free…', function () { return adm('admin.cover', { shiftId: s.id, reason: reason || 'cover arranged', note: note, notify: false }); }, cur ? curName + ' is off. Now find cover' : 'Here’s who could do it', function (r) { coverSheet(s, r.offered, curName, r.offeredIds); });
+        // A draft is only yours to see, so it shows now and saves behind you.
+        if (!live && !typed && !reqs.length && (act === 'off' || act === 'assign')) { closeSheet(true); return quickPick(s, act === 'off' ? '' : pick, c && act === 'assign' ? c.block || c.clash.length : act === 'assign'); }
         if (act === 'off') return finish('Saving…', function () { return adm('admin.assign', { shiftId: s.id, personId: '', reason: reason, note: note, notify: mail }); }, told(curName + ' is off. The set is open'));
         var name = typed ? typed.name : pname(pick), odd = c ? c.block || c.clash.length : pick && !c;
         var addGuest = typed ? function () { return adm('admin.savePerson', { person: { name: typed.name, roles: s.role, status: 'guest' }, access: s.venue === 'EVENTS' ? [] : [{ venue: s.venue, role: s.role, allowed: 'yes' }] }).then(function (r) { return r.person.id; }); } : function () { return Promise.resolve(pick); };
-        finish('Saving…', function () { return addGuest().then(function (pid) { return adm('admin.assign', { shiftId: s.id, personId: pid, reason: reason, note: (odd ? 'override' + (note ? ': ' : '') : '') + note, notify: mail }).then(function (r) { return { pid: pid, emailed: r.emailed }; }); }); },
+        finish('Saving…', function () { return addGuest().then(function (pid) { return adm('admin.assign', { shiftId: s.id, personId: pid, reason: reason, note: (odd ? 'override' + (note ? ': ' : '') : '') + note, notify: mail }).then(function (r) { return { pid: pid, emailed: r.emailed, shift: typed ? null : r.shift, log: r.log }; }); }); },
           told(name + ' is on' + (live ? '' : ' (draft)')), !live || ph === 'past' || mail || (pick && pick === 'P001') ? null : function (r) { letKnow(r.pid, s.id); });
       };
       if ($('#tell', sh)) $('#tell', sh).onclick = function () { reachOut({ title: 'Message ' + curName, text: bookedText(cur, s), who: [] }); };
@@ -1601,6 +1742,8 @@ if (typeof module !== 'undefined') module.exports = RL;
       };
       if ($('#setEnd', sh)) $('#setEnd', sh).onclick = function () { var v = $('#ae', sh).value, odd = RL.finishProblem(s, v); if (odd) return toast(odd, true); save(this, 'Saving…', function () { return adm('admin.setEnd', { shiftId: s.id, actualEnd: v }); }, 'Finish time saved'); };
       draw();
+      if (start && start.pid) set('assign', start.pid); else if (start && start.off && cur) set('off');
+      else if (start && start.type) { $('#typed', sh).scrollIntoView({ block: 'center' }); $('#typed', sh).focus(); }
     }, true);
   }
 
@@ -1626,7 +1769,7 @@ if (typeof module !== 'undefined') module.exports = RL;
         if (!sets.length) sets = D.slots.filter(function (t) { return t.venue === v.code && t.weekday === RL.weekday(iso) && t.active !== 'no'; }).map(function (t) { return { id: '', date: iso, venue: v.code, role: t.role, position: t.position, start: t.start, end: t.end }; });
         if (!sets.length) return '';
         return '<div class="lane"><h3 class="lane-name">' + vtag(v.code) + '<span>' + esc(v.name) + '</span></h3><ul class="list">' + sets.map(function (s) {
-          var rows = RL.choices(s, ctx).filter(function (c) { return !c.block; }), yes = rows.filter(function (c) { return c.answer === 'yes'; }), maybe = rows.filter(function (c) { return c.answer === 'maybe'; }), on = {};
+          var rows = choices(s, ctx).filter(function (c) { return !c.block; }), yes = rows.filter(function (c) { return c.answer === 'yes'; }), maybe = rows.filter(function (c) { return c.answer === 'maybe'; }), on = {};
           rows.forEach(function (c) { if (c.clash.length || c.current) on[c.personId] = 1; });
           return '<li><div class="row spread"><b class="num">' + esc(timeRange(s)) + '</b>' + (s.id ? '<button class="btn" data-open="' + esc(s.id) + '">' + esc(s.personId ? pname(s.personId) : 'Pick someone') + '</button>' : '') + '</div>' +
             (yes.length ? '<p><span class="good">Yes</span> ' + names(yes, on) + '</p>' : '') + (maybe.length ? '<p><span class="warn">Maybe</span> ' + names(maybe, on) + '</p>' : '') + (yes.length || maybe.length ? '' : '<p class="muted">No yes or maybe yet</p>') + '</li>';
