@@ -257,6 +257,8 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
 .stat { background: var(--panel); border-radius: var(--r2); padding: 13px 15px; } .stat b { display: block; font-size: 32px; font-weight: 800; font-stretch: 70%; font-variation-settings: 'wdth' 70; line-height: 1.1; } .stat span { display: block; font-weight: 600; } .stat small { display: block; margin-top: 2px; font-size: 14px; color: var(--muted); }
 .fbar { display: flex; gap: 2px; height: 8px; margin-top: 6px; border-radius: 4px; overflow: hidden; background: var(--panel3); } .fbar i { display: block; min-width: 2px; } .fbar .y { background: var(--green); } .fbar .m { background: var(--amber); }
+.favs { list-style: none; margin: 0; padding: 0; } .favs li { padding: 1px 0; } .favs b { display: inline-block; min-width: 2.6em; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) { td .favs { font-size: 14px; } td .favs b { min-width: 0; } }
 td.free { min-width: 74px; font-weight: 600; } td .btn.name { margin: -9px 0 -9px -9px; padding-inline: 9px; font-weight: 700; text-align: left; }
 @media (min-width: 760px) { td.free { width: 34%; } }
 @media (forced-colors: active) { .fbar i { forced-color-adjust: none; } }
@@ -994,8 +996,8 @@ var RL = (function () {
   function counter() {
     var by = {}, rows = [];
     return { rows: rows, add: function (month, pid, what, o) {
-      var k = [month, pid, what, o.venue || '', o.start || ''].join('|'), r = by[k];
-      if (!r) rows.push(r = by[k] = { month: month, personId: pid, what: what, venue: o.venue || '', start: o.start || '', end: o.end || '', asked: 0, yes: 0, maybe: 0, no: 0, played: 0, days: 0 });
+      var k = [month, pid, what, o.venue || '', o.day || '', o.start || ''].join('|'), r = by[k];
+      if (!r) rows.push(r = by[k] = { month: month, personId: pid, what: what, venue: o.venue || '', day: o.day || '', start: o.start || '', end: o.end || '', asked: 0, yes: 0, maybe: 0, no: 0, played: 0, days: 0 });
       ['asked', 'yes', 'maybe', 'no', 'played', 'days'].forEach(function (f) { r[f] += o[f] || 0; });
     } };
   }
@@ -1025,14 +1027,14 @@ var RL = (function () {
           if (a.personId !== p.id || norm(a.allowed) === 'no' || !live[a.venue]) return;
           list[a.venue].forEach(function (s) {
             if (roleGroup(s.role) !== roleGroup(a.role || 'DJ')) return;
-            var x = availability(p.id, s, said[p.id + '|' + s.date]); c.add(m, p.id, 'set', { venue: s.venue, start: s.start, end: s.end, asked: 1, yes: +(x === 'yes'), maybe: +(x === 'maybe'), no: +(x === 'no') });
+            var x = availability(p.id, s, said[p.id + '|' + s.date]); c.add(m, p.id, 'set', { venue: s.venue, day: weekday(s.date).slice(0, 3), start: s.start, end: s.end, asked: 1, yes: +(x === 'yes'), maybe: +(x === 'maybe'), no: +(x === 'no') });
           });
         });
       });
     });
     (d.shifts || []).forEach(function (s) {
       var m = String(s.date).slice(0, 7); if (!want[m] || !s.personId || !s.published || norm(s.status) === 'cancelled' || window_(s)[1] > nowMin) return;
-      var t = s.venue === 'EVENTS' ? { start: '', end: '' } : usualTime(d.slots, s.venue, s.date, s.position, s.start); c.add(m, s.personId, 'set', { venue: s.venue, start: t.start, end: t.end, played: 1 });
+      var t = s.venue === 'EVENTS' ? { start: '', end: '' } : usualTime(d.slots, s.venue, s.date, s.position, s.start); c.add(m, s.personId, 'set', { venue: s.venue, day: s.venue === 'EVENTS' ? '' : weekday(s.date).slice(0, 3), start: t.start, end: t.end, played: 1 });
     });
     var out = function (pid, s, at) { var k = pid + '|' + s.id, m = String(s.date).slice(0, 7); if (gone[k] || !want[m]) return; gone[k] = 1; c.add(m, pid, 'cover', { venue: s.venue, asked: 1, no: +(at != null && !isNaN(at) && window_(s)[0] - at < 3 * DAY) }); };
     (d.requests || []).forEach(function (r) { if (sets[r.shiftId]) out(r.fromId, sets[r.shiftId], stampMin(r.createdAt)); });
@@ -2037,9 +2039,11 @@ if (typeof module !== 'undefined') module.exports = RL;
 
   // ---------------------------------------------------------------- stats tab
   // Facts only, A to Z. Nothing here scores, ranks or picks anyone.
-  var statRows = null, statAt = 0, statSpan = 'all', statVenue = 'all';
+  var statRows = null, statOf = null, statSpan = 'all', statVenue = 'all';
   var pct = function (n, of) { return of ? Math.round(100 * n / of) + '%' : '–'; };
-  var setName = function (r) { return r.venue === 'EVENTS' ? 'Special events' : shortVenue(r.venue) + ' ' + timeRange(r); };
+  /** A night the venue doesn't normally run, like Cup Eve. Too few of them to say anything about, so they share one line. */
+  var oneOff = function (r) { return r.venue !== 'EVENTS' && !!r.day && !D.slots.some(function (t) { return t.venue === r.venue && String(t.weekday).slice(0, 3) === r.day; }); };
+  var setName = function (r, brief) { return r.venue === 'EVENTS' ? 'Special events' : shortVenue(r.venue) + (oneOff(r) ? ' one-off nights' : (r.day ? ' ' + r.day : '') + ' ' + (brief ? RL.prettyTime(r.start) : timeRange(r))); };
   /** Adds rows up into one set of numbers. */
   function sumUp(rows) {
     var t = { asked: 0, yes: 0, maybe: 0, no: 0, played: 0, months: 0, late: 0, days: 0, none: 0, cover: 0, short: 0, step: 0, noshow: 0, lateSet: 0 };
@@ -2055,9 +2059,20 @@ if (typeof module !== 'undefined') module.exports = RL;
   function freeBar(t) { return t.asked ? '<span class="fbar" aria-hidden="true" title="' + pct(t.yes, t.asked) + ' yes, ' + pct(t.maybe, t.asked) + ' maybe">' + (t.yes ? '<i class="y" style="width:' + 100 * t.yes / t.asked + '%"></i>' : '') + (t.maybe ? '<i class="m" style="width:' + 100 * t.maybe / t.asked + '%"></i>' : '') + '</span>' : ''; }
   /** Set times in the order they happen, venue by venue. */
   function bySet(rows) {
-    var g = groupBy(rows.filter(function (r) { return r.what === 'set'; }), function (r) { return r.venue + '|' + r.start; }), night = function (r) { var m = RL.toMin(r.start); return m == null ? 1e6 : m < 360 ? m + 1440 : m; }, rank = function (v) { return liveVenues().map(function (x) { return x.code; }).indexOf(v); };
-    return g.keys.map(function (k) { return g.by[k]; }).sort(function (a, b) { return rank(a[0].venue) - rank(b[0].venue) || night(a[0]) - night(b[0]); });
+    var g = groupBy(rows.filter(function (r) { return r.what === 'set'; }), function (r) { return r.venue + '|' + (oneOff(r) ? 'x' : r.day + '|' + r.start); }), day = function (r) { return oneOff(r) ? 9 : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(r.day); }, night = function (r) { var m = RL.toMin(r.start); return m == null ? 1e6 : m < 360 ? m + 1440 : m; }, rank = function (v) { return liveVenues().map(function (x) { return x.code; }).indexOf(v); };
+    return g.keys.map(function (k) { return g.by[k]; }).sort(function (a, b) { return rank(a[0].venue) - rank(b[0].venue) || day(a[0]) - day(b[0]) || night(a[0]) - night(b[0]); });
   }
+  /** What one DJ goes for and what they don't, against their own average and nobody else's. A Maybe counts as half a Yes. */
+  function taste(rows) {
+    var keen = function (t) { return t.asked ? 100 * (t.yes + t.maybe / 2) / t.asked : 0; }, avg = keen(sumUp(rows)), out = { most: [], least: [], enough: false };
+    bySet(rows).forEach(function (l) {
+      var t = sumUp(l), gap = keen(t) - avg; if (t.asked < 4 || oneOff(l[0]) || l[0].venue === 'EVENTS') return; out.enough = true;
+      if (gap >= 10) out.most.push({ l: l, t: t }); else if (gap <= -10) out.least.push({ l: l, t: t });
+    });
+    var free = function (x) { return x.t.free / x.t.asked; }; out.most.sort(function (a, b) { return free(b) - free(a); }); out.least.sort(function (a, b) { return free(a) - free(b); });
+    out.solo = groupBy(rows.filter(function (r) { return r.what === 'set' && r.asked; }), function (r) { return r.venue; }).keys.length === 1; return out;
+  }
+  var tasteCell = function (list, solo) { var nm = function (r) { return solo ? r.day + ' ' + RL.prettyTime(r.start) : setName(r, true); }; return list.length ? '<ul class="favs">' + list.slice(0, 3).map(function (x) { return '<li><b>' + pct(x.t.free, x.t.asked) + '</b> ' + esc(nm(x.l[0])) + '</li>'; }).join('') + (list.length > 3 ? '<li class="muted">+' + (list.length - 3) + ' more</li>' : '') + '</ul>' : '<span class="muted">Nothing stands out</span>'; };
   function statMonths() { return Object.keys(RL.indexBy(statRows, 'month')).sort(); }
   function statPick() {
     var ms = statMonths(), now = tonight().slice(0, 7), upto = ms.filter(function (m) { return m <= now; }), keep = statSpan === 'all' ? ms : (upto.length ? upto : ms).slice(-3);
@@ -2066,15 +2081,16 @@ if (typeof module !== 'undefined') module.exports = RL;
     return { months: keep, rows: statRows.filter(function (r) { return keep.indexOf(r.month) >= 0 && (statVenue === 'all' || (r.venue ? r.venue === statVenue : there[r.personId])) && person(r.personId); }) };
   }
   function deskStats(main) {
-    if (!statRows || statAt !== deskAt) {
-      main.innerHTML = loading('Adding it all up…'); var at = deskAt;
-      return adm('admin.stats', {}).then(function (r) { statRows = r.rows; statAt = at; if (main.isConnected && parseHash().path[1] === 'stats') deskStats(main); }).catch(function (e) {
+    if (!statRows || statOf !== D) { // counted again after every refresh or change
+      main.innerHTML = loading('Adding it all up…'); var of = D;
+      return adm('admin.stats', {}).then(function (r) { statRows = r.rows; statOf = of; if (main.isConnected && parseHash().path[1] === 'stats') deskStats(main); }).catch(function (e) {
         if (!main.isConnected) return; if (/out of date/.test(e.message)) { main.innerHTML = '<h1>Stats</h1><div class="note amber"><p><b>One more step to switch this on.</b></p><p>The roster sheet needs the newest code pasted in. Claude has the steps.</p></div>'; return; } loadFail(main, e, function () { deskStats(main); });
       });
     }
     var ms = statMonths(), P = statPick(), rows = P.rows, all = sumUp(rows), g = groupBy(rows, function (r) { return r.personId; }), who = g.keys.map(function (id) { return { id: id, name: pname(id), t: sumUp(g.by[id]) }; }).filter(function (x) { return x.t.asked || x.t.played || x.t.cover || x.t.months; }).sort(function (a, b) { return az(a.name, b.name); });
     var quiet = D.people.filter(function (p) { return p.status === 'active' && !who.some(function (x) { return x.id === p.id; }) && D.access.some(function (a) { return a.personId === p.id && a.allowed !== 'no' && (statVenue === 'all' ? regular().some(function (v) { return v.code === a.venue; }) : a.venue === statVenue); }); }).map(function (p) { return p.name; }).sort(az);
     var chip = function (k, v, label, on) { return '<button class="chip" data-' + k + '="' + v + '" aria-pressed="' + on + '">' + esc(label) + '</button>'; };
+    var asked = bySet(rows).filter(function (l) { return sumUp(l).asked; });
     var card = function (big, label, small) { return '<div class="stat"><b>' + big + '</b><span>' + label + '</span><small>' + small + '</small></div>'; };
     var span = P.months.length ? (P.months.length === 1 ? monthName(P.months[0]) : monthOnly(P.months[0]) + (P.months[0].slice(0, 4) === P.months[P.months.length - 1].slice(0, 4) ? '' : ' ' + P.months[0].slice(0, 4)) + ' to ' + monthName(P.months[P.months.length - 1])) : '';
     main.innerHTML = '<div class="bar"><h1>Stats</h1>' + (rows.length ? '<button class="btn" id="csv">Download for Excel</button>' : '') + '</div>' +
@@ -2086,26 +2102,36 @@ if (typeof module !== 'undefined') module.exports = RL;
           var t = x.t, z = function (n, bad) { return n ? bad ? '<span class="warn">' + n + '</span>' : n : '<span class="muted">0</span>'; };
           return '<tr><td><button class="btn ghost name" data-dj="' + esc(x.id) + '">' + esc(x.name) + '</button></td><td class="free">' + pct(t.free, t.asked) + freeBar(t) + '</td><td class="r">' + z(t.played) + '</td><td class="r">' + z(t.late, 1) + '</td><td class="r">' + z(t.none, 1) + '</td><td class="r">' + z(t.cover, 1) + '</td></tr>';
         }).join('')) + (quiet.length ? '<p class="small muted" style="margin-top:10px">No numbers yet: ' + nameList(quiet) + '.</p>' : '') + '</section>' +
-        '<section class="block"><h2>Set times</h2><p class="muted small">Which sets are easy to fill, and which aren’t.</p>' + wide('Set times', '<tr><th>Set</th><th>Free</th><th class="r">DJs free each night</th></tr>' + bySet(rows).filter(function (l) { return sumUp(l).asked; }).map(function (l) {
-          var t = sumUp(l), m = groupBy(l, function (r) { return r.month; }), nights = m.keys.reduce(function (n, k) { return n + Math.max.apply(null, m.by[k].map(function (r) { return r.asked; })); }, 0);
-          return '<tr><td><b>' + esc(setName(l[0])) + '</b></td><td class="free">' + pct(t.free, t.asked) + freeBar(t) + '</td><td class="r">' + (t.free / nights).toFixed(1) + '</td></tr>';
+        (function () {
+          var known = who.map(function (x) { return { id: x.id, name: x.name, f: taste(g.by[x.id]) }; }).filter(function (x) { return x.f.enough; });
+          return known.length ? '<section class="block"><h2>What they favour</h2><p class="muted small">Next to their own average. The % is how often they’re free for it.</p>' + wide('What they favour', '<tr><th>Who</th><th>Favours</th><th>Favours least</th></tr>' + known.map(function (x) { return '<tr><td><button class="btn ghost name" data-dj="' + esc(x.id) + '">' + esc(x.name) + '</button></td><td>' + tasteCell(x.f.most, x.f.solo) + '</td><td>' + tasteCell(x.f.least, x.f.solo) + '</td></tr>'; }).join('')) + '</section>' : '';
+        })() +
+        '<section class="block"><h2>Set times</h2><p class="muted small">Which sets the crew go for, and which they don’t. Tap one to see who.</p>' + wide('Set times', '<tr><th>Set</th><th>Free</th><th class="r">DJs free each night</th></tr>' + asked.map(function (l, i) {
+          var t = sumUp(l), m = groupBy(l, function (r) { return r.month + r.day + r.start; }), nights = m.keys.reduce(function (n, k) { return n + Math.max.apply(null, m.by[k].map(function (r) { return r.asked; })); }, 0);
+          return '<tr><td><button class="btn ghost name" data-set="' + i + '">' + esc(setName(l[0])) + '</button></td><td class="free">' + pct(t.free, t.asked) + freeBar(t) + '</td><td class="r">' + (t.free / nights).toFixed(1) + '</td></tr>';
         }).join('')) + '</section>' + statNotes());
     var each = function (k, fn) { $$('[data-' + k + ']', main).forEach(function (b) { b.onclick = function () { fn(b.dataset[k]); }; }); }, again = function (sel) { deskStats(main); var n = $(sel, main); if (n) n.focus({ preventScroll: true }); };
-    each('span', function (v) { statSpan = v; again('[data-span="' + v + '"]'); }); each('sv', function (v) { statVenue = v; again('[data-sv="' + v + '"]'); }); each('dj', function (v) { djStats(v, span); });
+    each('span', function (v) { statSpan = v; again('[data-span="' + v + '"]'); }); each('sv', function (v) { statVenue = v; again('[data-sv="' + v + '"]'); }); each('dj', function (v) { djStats(v, span); }); each('set', function (v) { setStats(asked[+v], span); });
     if ($('#csv', main)) $('#csv', main).onclick = function () {
-      var head = ['Month', 'Who', 'Venue', 'Set', 'Asked', 'Yes', 'Maybe', 'No', 'Blank', 'Played'], cell = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v) && isNaN(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-      var sets = rows.filter(function (r) { return r.what === 'set'; }).map(function (r) { return [r.month, pname(r.personId), shortVenue(r.venue), r.start ? timeRange(r) : '', r.asked, r.yes, r.maybe, r.no, r.asked - r.yes - r.maybe - r.no, r.played]; }), sum = who.map(function (x) { var t = x.t; return [x.name, pct(t.free, t.asked), pct(t.yes, t.asked), pct(t.maybe, t.asked), t.played, t.months, t.late, t.none, t.cover, t.short, t.step, t.noshow, t.lateSet]; });
+      var head = ['Month', 'Who', 'Venue', 'Night', 'Set', 'Asked', 'Yes', 'Maybe', 'No', 'Blank', 'Played'], cell = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v) && isNaN(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+      var sets = rows.filter(function (r) { return r.what === 'set'; }).map(function (r) { return [r.month, pname(r.personId), shortVenue(r.venue), r.day, r.start ? timeRange(r) : '', r.asked, r.yes, r.maybe, r.no, r.asked - r.yes - r.maybe - r.no, r.played]; }), sum = who.map(function (x) { var t = x.t; return [x.name, pct(t.free, t.asked), pct(t.yes, t.asked), pct(t.maybe, t.asked), t.played, t.months, t.late, t.none, t.cover, t.short, t.step, t.noshow, t.lateSet]; });
       saveFile('dj-stats.csv', 'text/csv', '\ufeff' + [['Who', 'Free', 'Yes', 'Maybe', 'Sets played', 'Months asked', 'Sent late', 'No reply', 'Asked for cover', 'Under 3 days’ notice', 'Stepped in', 'No-shows', 'Late to a set']].concat(sum, [[]], [head], sets).map(function (l) { return l.map(cell).join(','); }).join('\r\n'));
     };
   }
   function statNotes() {
-    return '<details class="block"><summary>How it’s counted</summary><div class="small muted"><p><b>Free</b> is every Yes or Maybe, out of all the sets they were asked about. Months they didn’t send aren’t in it, they’re under No reply.</p><p><b>Late</b> means after the ' + (D.deadlineDay || 25) + 'th of the month before. <b>No reply</b> means the month started without it.</p><p><b>Cover</b> is each time they couldn’t make a set they were on, whether they told the site or told you.</p><p><b>DJs free each night</b> is how many people, on average, said Yes or Maybe to that set.</p></div></details>';
+    return '<details class="block"><summary>How it’s counted</summary><div class="small muted"><p><b>Free</b> is every Yes or Maybe, out of all the sets they were asked about. Months they didn’t send aren’t in it, they’re under No reply.</p><p><b>Late</b> means after the ' + (D.deadlineDay || 25) + 'th of the month before. <b>No reply</b> means the month started without it.</p><p><b>Cover</b> is each time they couldn’t make a set they were on, whether they told the site or told you.</p><p><b>Favours</b> is any set they’re at least 10 points keener on than their own average, and <b>Favours least</b> is 10 or more below it. A Maybe counts as half a Yes. Sets they’ve been asked about fewer than 4 times are left out. Sat 12am means late on Saturday night.</p><p><b>DJs free each night</b> is how many people, on average, said Yes or Maybe to that set.</p></div></details>';
+  }
+  function setStats(l, span) {
+    var g = groupBy(l, function (r) { return r.personId; }), t = sumUp(l), who = g.keys.map(function (id) { return { id: id, name: pname(id), t: sumUp(g.by[id]) }; }).filter(function (x) { return x.t.asked; }).sort(function (a, b) { return az(a.name, b.name); });
+    openSheet(setName(l[0]), '<p class="muted" style="margin-top:0">' + esc(span) + '</p><p style="margin-bottom:6px"><b style="font-size:21px">Free ' + pct(t.free, t.asked) + '</b> of the time, across everyone</p>' + freeBar(t) + '<h3 style="margin-top:22px">Who goes for it</h3>' +
+      wide('Who goes for it', '<tr><th>Who</th><th>Free</th><th class="r">Yes</th><th class="r">Maybe</th><th class="r">Played</th></tr>' + who.map(function (x) { return '<tr><td><b>' + esc(x.name) + '</b></td><td class="free">' + pct(x.t.free, x.t.asked) + freeBar(x.t) + '</td><td class="r">' + pct(x.t.yes, x.t.asked) + '</td><td class="r">' + pct(x.t.maybe, x.t.asked) + '</td><td class="r">' + x.t.played + '</td></tr>'; }).join('')));
   }
   function djStats(id, span) {
-    var rows = statPick().rows.filter(function (r) { return r.personId === id; }), t = sumUp(rows), mon = groupBy(rows, function (r) { return r.month; }), sets = bySet(rows);
+    var rows = statPick().rows.filter(function (r) { return r.personId === id; }), t = sumUp(rows), mon = groupBy(rows, function (r) { return r.month; }), sets = bySet(rows), f = taste(rows);
     var line = function (n, words) { return '<li class="row spread"><span>' + words + '</span><b>' + n + '</b></li>'; };
     openSheet(pname(id), '<p class="muted" style="margin-top:0">' + esc(span) + (statVenue === 'all' ? '' : ', ' + esc(shortVenue(statVenue)) + ' only') + '</p>' +
       (t.asked ? '<p style="margin-bottom:6px"><b style="font-size:21px">Free ' + pct(t.free, t.asked) + '</b> of the time <span class="muted">(' + t.free + ' of ' + plural(t.asked, 'set') + ')</span></p>' + freeBar(t) + '<p class="small muted" style="margin-top:6px"><span class="good">' + pct(t.yes, t.asked) + ' yes</span> · <span class="warn">' + pct(t.maybe, t.asked) + ' maybe</span> · ' + pct(t.no, t.asked) + ' no' + (t.blank ? ' · ' + pct(t.blank, t.asked) + ' left blank' : '') + '</p>' : '<p class="muted">They haven’t sent availability in this time.</p>') +
+      (f.enough ? '<div class="grid2" style="margin-top:22px">' + [['Favours', f.most], ['Favours least', f.least]].map(function (x) { return '<div><h3>' + x[0] + '</h3>' + (x[1].length ? '<ul class="favs">' + x[1].map(function (y) { return '<li><b>' + pct(y.t.free, y.t.asked) + '</b> ' + esc(setName(y.l[0], true)) + '</li>'; }).join('') + '</ul>' : '<p class="muted" style="margin:0">Nothing stands out</p>') + '</div>'; }).join('') + '</div>' : '') +
       (sets.length ? '<h3 style="margin-top:22px">By set time</h3>' + wide('By set time', '<tr><th>Set</th><th>Free</th><th class="r">Played</th><th class="r">Of their sets</th></tr>' + sets.map(function (l) { var x = sumUp(l); return '<tr><td>' + esc(setName(l[0])) + '</td><td class="free">' + pct(x.free, x.asked) + freeBar(x) + '</td><td class="r">' + x.played + '</td><td class="r">' + pct(x.played, t.played) + '</td></tr>'; }).join('')) : '') +
       '<h3 style="margin-top:22px">Month by month</h3>' + wide('Month by month', '<tr><th>Month</th><th>Free</th><th>Sent</th><th class="r">Played</th></tr>' + mon.keys.sort().reverse().map(function (m) {
         var x = sumUp(mon.by[m]); return '<tr><td>' + esc(monthOnly(m).slice(0, 3) + ' ' + m.slice(2, 4)) + '</td><td class="free">' + pct(x.free, x.asked) + freeBar(x) + '</td><td>' + (!x.months ? '<span class="muted">–</span>' : x.none ? '<span class="bad">No reply</span>' : x.late ? '<span class="warn">' + plural(x.days, 'day') + ' late</span>' : '<span class="good">On time</span>') + '</td><td class="r">' + x.played + '</td></tr>';
