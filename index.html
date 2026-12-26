@@ -2072,7 +2072,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     var free = function (x) { return x.t.free / x.t.asked; }; out.most.sort(function (a, b) { return free(b) - free(a); }); out.least.sort(function (a, b) { return free(a) - free(b); });
     out.solo = groupBy(rows.filter(function (r) { return r.what === 'set' && r.asked; }), function (r) { return r.venue; }).keys.length === 1; return out;
   }
-  var tasteCell = function (list, solo) { var nm = function (r) { return solo ? r.day + ' ' + RL.prettyTime(r.start) : setName(r, true); }; return list.length ? '<ul class="favs">' + list.slice(0, 3).map(function (x) { return '<li><b>' + pct(x.t.free, x.t.asked) + '</b> ' + esc(nm(x.l[0])) + '</li>'; }).join('') + (list.length > 3 ? '<li class="muted">+' + (list.length - 3) + ' more</li>' : '') + '</ul>' : '<span class="muted">Nothing stands out</span>'; };
+  var tasteCell = function (list, solo) { var nm = function (r) { return solo ? (r.day ? r.day + ' ' : '') + RL.prettyTime(r.start) : setName(r, true); }; return list.length ? '<ul class="favs">' + list.slice(0, 3).map(function (x) { return '<li><b>' + pct(x.t.free, x.t.asked) + '</b> ' + esc(nm(x.l[0])) + '</li>'; }).join('') + (list.length > 3 ? '<li class="muted">+' + (list.length - 3) + ' more</li>' : '') + '</ul>' : '<span class="muted">Nothing stands out</span>'; };
   function statMonths() { return Object.keys(RL.indexBy(statRows, 'month')).sort(); }
   function statPick() {
     var ms = statMonths(), now = tonight().slice(0, 7), upto = ms.filter(function (m) { return m <= now; }), keep = statSpan === 'all' ? ms : (upto.length ? upto : ms).slice(-3);
@@ -2083,7 +2083,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   function deskStats(main) {
     if (!statRows || statOf !== D) { // counted again after every refresh or change
       main.innerHTML = loading('Adding it all up…'); var of = D;
-      return adm('admin.stats', {}).then(function (r) { statRows = r.rows; statOf = of; if (main.isConnected && parseHash().path[1] === 'stats') deskStats(main); }).catch(function (e) {
+      return adm('admin.stats', {}).then(function (r) { statRows = r.rows; statRows.forEach(function (x) { x.day = x.day || ''; }); statOf = of; if (main.isConnected && parseHash().path[1] === 'stats') deskStats(main); }).catch(function (e) {
         if (!main.isConnected) return; if (/out of date/.test(e.message)) { main.innerHTML = '<h1>Stats</h1><div class="note amber"><p><b>One more step to switch this on.</b></p><p>The roster sheet needs the newest code pasted in. Claude has the steps.</p></div>'; return; } loadFail(main, e, function () { deskStats(main); });
       });
     }
@@ -2097,6 +2097,7 @@ if (typeof module !== 'undefined') module.exports = RL;
       '<div class="row" style="gap:8px 20px"><div class="chips" role="group" aria-label="How far back">' + chip('span', 'all', 'All time', statSpan === 'all') + chip('span', '3', 'Last 3 months', statSpan === '3') + '</div><div class="chips" role="group" aria-label="Venue">' + chip('sv', 'all', 'All', statVenue === 'all') + regular().map(function (v) { return chip('sv', esc(v.code), shortVenue(v.code), statVenue === v.code); }).join('') + '</div></div>' +
       (!who.length ? '<div class="empty"><p><b>Nothing to count yet</b></p><p class="muted">This fills up as DJs send availability and play sets.</p></div>' :
         '<p class="muted" style="margin-top:12px">' + esc(span) + '. Just the facts, A to Z. DJs never see this page.</p>' +
+        (rows.some(function (r) { return r.what === 'set' && r.venue !== 'EVENTS' && !r.day; }) ? '<div class="note amber"><p><b>Fridays and Saturdays are mixed together for now.</b></p><p>To split sets by night, paste the newest code into the roster sheet, then run “Bring in past stats” again.</p></div>' : '') +
         '<div class="stats">' + card(pct(all.free, all.asked), 'free on average', pct(all.yes, all.asked) + ' yes, ' + pct(all.maybe, all.asked) + ' maybe') + card(pct(all.months - all.late - all.none, all.months), 'sent on time', plural(all.late, 'time') + ' late') + card(all.none, 'no reply', 'out of ' + plural(all.months, 'ask')) + card(all.cover, 'asked for cover', all.short + ' with under 3 days to go') + '</div>' +
         '<section class="block"><h2>DJs</h2><p class="muted small">Tap a name for their set times and month by month.</p>' + wide('DJs', '<tr><th>Who</th><th>Free</th><th class="r">Sets</th><th class="r">Late</th><th class="r">No reply</th><th class="r">Cover</th></tr>' + who.map(function (x) {
           var t = x.t, z = function (n, bad) { return n ? bad ? '<span class="warn">' + n + '</span>' : n : '<span class="muted">0</span>'; };
