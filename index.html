@@ -103,6 +103,10 @@ p, li { text-wrap: pretty; }
 /* a text-only button lines up by its words, not its invisible box */
 .brand .stamp, .row > .btn.ghost:last-child { margin-right: -9px; }
 .slotrow .btn.ghost, #cx > .btn.ghost { margin-left: -9px; }
+.gsi { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 9px 12px; margin: 16px 0 0; border: 1px solid #747775; border-radius: var(--r); background: #fff; color: #1F1F1F; font-weight: 600; cursor: pointer; }
+.gsi:hover { background: #F2F2F2; } .gsi svg { flex: none; } .gsi[disabled] { color: #5F6368; cursor: progress; }
+.narrow.door { max-width: 480px; } #asktest { margin-top: 14px; } .door h1 + .muted { margin-top: 8px; } .door details { margin-top: 24px; } .door details form { margin-top: 10px; } .newbie { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); } .newbie .btn { margin-top: 12px; }
+.mail { margin-top: 10px; } .mail p + p { margin-top: 8px; }
 .btn[disabled] { background: var(--panel2); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
 .btn[aria-busy="true"] { cursor: progress; }
 .f { display: block; font-size: 15px; color: var(--muted); }
@@ -724,6 +728,43 @@ var RL = (function () {
     return out;
   }
 
+  // ---------------------------------------------------------------- asking for availability
+
+  /** The two days a month's availability is asked for: a week before it's due, and the day it's due. */
+  function askDays(month, deadlineDay) { var due = availDeadline(month, deadlineDay).date; return { first: isoFromDayNum(dayNum(due) - 7), last: due }; }
+  /**
+   * Which ask is on today, or null. Each has a couple of days' grace, so a morning
+   * Google misses is caught up on the next one.
+   */
+  function askNow(todayIso, deadlineDay) {
+    var t = dayNum(todayIso), hit = null;
+    [recentMonths(todayIso, 2)[0], recentMonths(todayIso, 2)[1]].forEach(function (m) {
+      var d = askDays(m, deadlineDay), a = t - dayNum(d.first), z = t - dayNum(d.last);
+      if (z >= 0 && z <= 2) hit = { month: m, kind: 'last' }; else if (a >= 0 && a <= 4) hit = { month: m, kind: 'first' };
+    });
+    return hit;
+  }
+  /**
+   * Who still owes a month, A to Z, with the venues they'd be answering for. Leaves out the
+   * owner, anyone who has sent something, and anyone with no open night to answer.
+   * d = { people, access, venues, slots, closures, avail, owner, deadlineDay }
+   */
+  function askWho(d, month) {
+    var due = expectedFor(d.access, d.venues, d.deadlineDay), sent = {}, open = {};
+    (d.avail || []).forEach(function (a) { if (!a.eventId && a.venue !== 'EVENTS' && String(a.date).slice(0, 7) === month) sent[a.personId] = 1; });
+    (d.venues || []).forEach(function (v) { if (norm(v.active) !== 'no' && v.code !== 'EVENTS') open[v.code] = generateMonth(v.code, month, d.slots, [], function () { return ''; }, d.closures); });
+    return (d.people || []).filter(function (p) { return p.id !== d.owner && !sent[p.id] && due(p, month); }).map(function (p) {
+      var at = (d.venues || []).filter(function (v) { return open[v.code] && (d.access || []).some(function (a) { return a.personId === p.id && a.venue === v.code && norm(a.allowed) !== 'no' && open[v.code].some(function (s) { return roleGroup(s.role) === roleGroup(a.role); }); }); });
+      return { id: p.id, name: p.name, email: String(p.email || '').trim(), places: at.map(function (v) { return v.name; }) };
+    }).filter(function (x) { return x.places.length; }).sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
+  }
+  /** The words of an ask. The website shows exactly what the roster sends. */
+  function askMail(kind, who, month, deadlineDay, link) {
+    var m = monthName(month), all = who.places.length > 1 ? '\n\nOne go covers ' + who.places.slice(0, -1).join(', ') + ' and ' + who.places[who.places.length - 1] + '.' : '';
+    return kind === 'first' ? { subject: m + '’s open 🎧 When are you free?', body: 'Hey ' + who.name + ' 👋\n\n' + m + '’s open! Tap your nights by ' + prettyDate(availDeadline(month, deadlineDay).date) + ' so I can sort the roster 🎧 Maybes are fine too.\n\n' + link + all + '\n\nButtons' }
+      : { subject: 'Last call for ' + m + ' ⏰', body: 'Hey ' + who.name + ' 👋\n\nI’m about to build the ' + m + ' roster and I’m still missing your nights. Takes two minutes:\n\n' + link + all + '\n\nCan’t play at all? Tap No so I’m not waiting on you 🙏\n\nButtons' };
+  }
+
   // ---------------------------------------------------------------- auto-fill
 
   /**
@@ -1061,6 +1102,7 @@ var RL = (function () {
 
   return {
     stats: stats, counter: counter, usualTime: usualTime,
+    askDays: askDays, askNow: askNow, askWho: askWho, askMail: askMail,
     norm: norm, roleGroup: roleGroup, splitList: splitList, toMin: toMin, fmtMin: fmtMin, prettyTime: prettyTime,
     dayNum: dayNum, isoFromDayNum: isoFromDayNum, weekday: weekday, prettyDate: prettyDate,
     window: window_, hours: hours, overlaps: overlaps, indexBy: indexBy,
@@ -1075,12 +1117,13 @@ if (typeof module !== 'undefined') module.exports = RL;
 </script>
 <script>
 /* REDLINE Roster — website. Routes:
- *   #/            public line-up        #/join         sign-up
- *   #/me?t=...    a DJ's own pages      #/client?c=... venue manager view
- *   #/desk?k=...  Buttons' booking desk (#/desk/avail, /events, /people, /month, /hours, /log, /setup)
+ *   #/            the front door        #/join         sign-up
+ *   #/me?t=...    a DJ's own pages      #/lineup       who's on at the places they play
+ *   #/client?c=... venue manager view   #/desk         Buttons' booking desk (#/desk/avail, /events, /people, /month, /hours, /log, /setup)
  *
- * House rules baked in: the desk shows facts and the owner picks; nothing is
- * emailed unless a box or button naming the people was used; a night runs to 6am.
+ * House rules baked in: strangers see no line-ups; the desk shows facts and the
+ * owner picks; nothing is emailed unless a box or button naming the people was
+ * used, or the owner has the two availability emails switched on; a night runs to 6am.
  */
 (function () {
   'use strict';
@@ -1131,7 +1174,7 @@ if (typeof module !== 'undefined') module.exports = RL;
           return j;
         });
       }, function () { var e = new Error('Couldn’t connect. Check your signal and try again.'); e.offline = true; throw e; })
-      .then(function (j) { end(); delete unsure_[same]; if (/^(admin\.bootstrap|me\.get)$/.test(action)) unsure_ = {}; if (!j.ok) throw new Error(j.error || 'That didn’t go through. Try again.'); return j; }, function (e) { end(); unsure_[same] = rid; throw e; });
+      .then(function (j) { end(); delete unsure_[same]; if (/^(admin\.bootstrap|me\.get)$/.test(action)) unsure_ = {}; if (!j.ok) { var no = new Error(j.error || 'That didn’t go through. Try again.'); no.out = j.out === true; throw no; } return j; }, function (e) { end(); unsure_[same] = rid; throw e; });
   }
 
   // ---------------------------------------------------------------- messages, buttons, copying
@@ -1194,7 +1237,7 @@ if (typeof module !== 'undefined') module.exports = RL;
 
   function shell(sub, tabs, body, stamp, logo) {
     var here = parseHash().path[0] || '';
-    var views = [['#/', 'Public', ''], ['#/desk', 'You (the desk)', 'desk'], ['#/me?t=demo-mu', 'A DJ (Mu)', 'me'], ['#/join', 'New sign-up', 'join'], ['#/client?c=demo-lkf', 'A venue', 'client']];
+    var views = [['#/', 'A stranger', ''], ['#/desk', 'You (the desk)', 'desk'], ['#/me?t=demo-mu', 'A DJ (Mu)', 'me'], ['#/join', 'New sign-up', 'join'], ['#/client?c=demo-lkf', 'A venue', 'client']];
     app.innerHTML = '<a class="skip" href="#main">Skip to the page</a>' +
       (DEMO ? '<div class="preview"><div><p>Preview, set to 1 December. Nothing is saved or sent.</p><nav aria-label="Preview as">' + views.map(function (v) { return '<a href="' + v[0] + '"' + (v[2] === here ? ' aria-current="page"' : '') + '>' + v[1] + '</a>'; }).join('') + '</nav></div></div>' : window.RL_TEST ? '<div class="preview"><div><p>Test site 🧪 This isn’t the real roster.' + (here === 'desk' ? ' Every email comes to you and nobody else.' : '') + '</p></div></div>' : '') +
       '<header class="top"><div class="top-in"><div class="brand' + (logo ? ' big' : '') + '"><img src="' + window.RL_LOGO + '" width="960" height="152" alt="Redline Artistry">' + (logo ? '' : '<span>' + esc(sub) + '</span>') + (stamp == null ? '' : '<button class="btn ghost small stamp" id="fresh" aria-label="Updated ' + clock(stamp) + '. Refresh">Updated ' + clock(stamp) + ' ' + ico('refresh') + '</button>') + '</div>' +
@@ -1282,17 +1325,72 @@ if (typeof module !== 'undefined') module.exports = RL;
   /** Compare names the way people say them: "DJ Nova" is "Nova". */
   var nameKey = function (s) { return RL.norm(s).replace(/^dj\s+/, '').replace(/[\s._'’-]/g, ''); };
 
+  // ---------------------------------------------------------------- Google sign-in
+  // The whole page goes to Google and comes back with a note saying who it is (no pop-up, nothing of
+  // Google's loaded here). The roster checks the note with Google before it opens anything.
+  var GOOGLE = 'https://accounts.google.com/o/oauth2/v2/auth', INAPP = /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|TikTok|musical_ly|Snapchat|; wv\)/i.test(navigator.userAgent), begun = null;
+  var GLOGO = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+  function googleHtml() { return '<button type="button" class="gsi" data-google>' + GLOGO + '<span>Sign in with Google</span></button>'; }
+  /** What a stranger's page may know: the venue names for the sign-up form, and whether Google sign-in is on. Asked for once. */
+  function start() { return begun = begun || api('public.start', {}).catch(function (e) { if (e.offline) throw e; return api('public.roster', {}); /* until the sheet has the newest code */ }).catch(function (e) { begun = null; throw e; }); }
+  function bindGoogle(el, want) {
+    if (!DEMO) start().catch(function () { /* asked again on the tap */ }); // so the tap goes straight through
+    $('[data-google]', el).onclick = function () {
+      if (DEMO) return signedIn({ want: want });
+      if (INAPP) return openSheet('Open this in your browser', '<p>Google won’t sign you in from inside another app. Tap the menu (usually ••• in the corner) and pick <b>Open in browser</b>, or copy this page’s address and paste it into Safari or Chrome.</p><button class="btn go wide" id="cpa" style="margin-top:14px">' + ico('copy') + 'Copy the address</button>', function (sh) { $('#cpa', sh).onclick = function () { copy(siteBase(), 'Copied. Paste it into Safari or Chrome'); }; });
+      run(this, 'Opening Google…', function () {
+        return start().then(function (s) {
+          if (!s.google) throw new Error('Google sign-in isn’t switched on yet. Use your own link for now.');
+          var rnd = function () { return Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }, k = { state: rnd(), nonce: rnd(), want: want, at: Date.now() }; store.set('google', JSON.stringify(k));
+          var q = { client_id: s.google, redirect_uri: location.origin + location.pathname.replace(/index\.html$/, ''), response_type: 'id_token', scope: 'openid email', state: k.state, nonce: k.nonce, prompt: 'select_account' };
+          location.href = GOOGLE + '?' + Object.keys(q).map(function (x) { return x + '=' + encodeURIComponent(q[x]); }).join('&');
+          return new Promise(function () { /* the page is on its way out */ });
+        });
+      });
+    };
+  }
+  window.addEventListener('pageshow', function (e) { if (e.persisted && $('[data-google][aria-busy]')) route_(); }); // came back without signing in
+  /** Back from Google. The note comes off the address straight away, so it isn't left in the history. */
+  function fromGoogle() {
+    var q = {}; location.hash.slice(1).split('&').forEach(function (kv) { var i = kv.indexOf('='); q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')); });
+    var k = store.json('google'), want = k.want || 'any', fine = k.state && q.state === k.state && Date.now() - k.at < 36e5; store.set('google', '');
+    history.replaceState(null, '', want === 'desk' ? '#/desk' : '#/');
+    if (q.error || !fine) { doorAgain(want, q.error && fine ? (q.error === 'access_denied' ? 'No sign-in this time. Have another go when you’re ready.' : 'Google said no this time (' + q.error + '). Try again, or use your own link.') : 'That sign-in ran out. Try again.'); return; }
+    signedIn({ want: want, token: q.id_token, nonce: k.nonce });
+  }
+  function doorAgain(want, why) { if (want === 'desk') deskDoor(why); else front(why); }
+  function signedIn(g) {
+    var main = shell(g.want === 'desk' ? 'Booking desk' : 'My roster', '', loading('Checking the guest list…'));
+    api('signin', g).then(function (r) {
+      D = null; ME = null;
+      if (r.desk) { store.set('key', r.desk); history.replaceState(null, '', '#/desk'); route_(); if (r.retired) toast('You’re in ✅ From now on the desk opens with Google. Your old desk link is switched off.'); return; }
+      store.set('me', r.t); history.replaceState(null, '', '#/me?t=' + encodeURIComponent(r.t)); route_();
+    }).catch(function (e) { if (e.offline) return loadFail(main, e, function () { signedIn(g); }); doorAgain(g.want, e.message); });
+  }
+
   // ================================================================ DESK
   var deskKey = null, deskWeek = null, deskMon = null, deskView = store.get('view') === 'month' ? 'month' : 'week', deskVenue = 'all', deskAt = 0;
 
+  /** The desk's front door: Buttons' Google account, or the half-hour link from the sheet. */
+  function deskDoor(why) {
+    var m = shell('Booking desk', '', '<div class="card stack narrow door"><h1>Open the desk</h1>' + (why ? '<p class="warn" role="alert">' + esc(why) + '</p>' : '') + '<p class="muted">Only Buttons’ Google account opens this one.</p>' + googleHtml() +
+      '<details><summary>Google not playing along?</summary><p class="small muted">In your roster sheet, open the REDLINE Roster menu and pick “Show my desk link”. Open it here, or paste it below. It lasts half an hour.</p><form class="stack" id="kf"><label class="f">Desk link<input id="k" type="password" autocomplete="off" required></label><button class="btn">Open the desk</button></form></details></div>');
+    bindGoogle(m, 'desk');
+    $('#kf', m).onsubmit = function (e) { e.preventDefault(); var v = $('#k', m).value.trim(), x = v.match(/[?&]k=([^&\s]+)/); useKey(x ? decodeURIComponent(x[1]) : v, 'roster', $('#kf .btn', m)); };
+  }
+  /** A half-hour link is swapped for this device's own sign-in. The very first desk links just work as they are. */
+  function useKey(k, tab, btn) {
+    var to = '#/desk' + (tab && tab !== 'roster' ? '/' + tab : ''), go = function (key) { store.set('key', key); D = null; history.replaceState(null, '', to); route_(); };
+    if (!/^once-/.test(k)) return go(k);
+    if (btn) return run(btn, 'Opening…', function () { return api('desk.open', { code: k }); }).then(function (r) { if (r) go(r.desk); });
+    var main = shell('Booking desk', '', loading('Spinning up the roster…')); history.replaceState(null, '', to);
+    api('desk.open', { code: k }).then(function (r) { go(r.desk); }, function (e) { if (e.offline) return loadFail(main, e, function () { useKey(k, tab); }); if (store.get('key')) return route_(); deskDoor(e.message); }); // already in on this device? Then the old link doesn't matter
+  }
+
   function desk(route) {
-    if (route.q.k) { store.set('key', route.q.k); history.replaceState(null, '', '#/desk' + (route.path[1] ? '/' + route.path[1] : '')); }
+    if (route.q.k) return useKey(route.q.k, route.path[1]);
     deskKey = store.get('key') || (DEMO ? 'demo' : '');
-    if (!deskKey) {
-      var m = shell('Booking desk', '', '<form class="card stack narrow" id="kf"><h1>Open the desk</h1><p class="muted">Use the desk link from your setup email, or paste your desk key here.</p><label class="f">Desk key<input id="k" type="password" autocomplete="current-password" required></label><button class="btn go">Open the desk</button></form>');
-      $('#kf', m).onsubmit = function (e) { e.preventDefault(); store.set('key', $('#k').value.trim()); route_(); };
-      return;
-    }
+    if (!deskKey) return deskDoor();
     var tab = route.path[1] || 'roster';
     var tabs = [['roster', 'Roster'], ['avail', 'Availability'], ['events', 'Events'], ['people', 'People'], ['month', 'Month end'], ['hours', 'Hours'], ['stats', 'Stats'], ['log', 'Changes'], ['setup', 'Setup']]
       .map(function (t) { return '<a href="#/desk' + (t[0] === 'roster' ? '' : '/' + t[0]) + '"' + (t[0] === tab ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join('');
@@ -1302,8 +1400,8 @@ if (typeof module !== 'undefined') module.exports = RL;
       return ({ roster: deskRoster, avail: deskAvail, events: deskEvents, people: deskPeople, log: deskLog, month: deskMonth, hours: deskHours, stats: deskStats, setup: deskSetup }[tab] || deskRoster)(main);
     }
     fetchDesk().then(function () { route_(); }).catch(function (e) {
+      if (e.out || /desk key/.test(e.message)) { store.set('key', ''); return deskDoor(e.message); }
       loadFail(main, e, function () { route_(); });
-      if (!e.offline) { main.insertAdjacentHTML('beforeend', '<button class="btn" id="out">Use a different key</button>'); $('#out', main).onclick = function () { store.set('key', ''); route_(); }; }
     });
   }
   /** Draw the page again without losing your spot. */
@@ -1930,13 +2028,34 @@ if (typeof module !== 'undefined') module.exports = RL;
       return v ? '<section class="night" aria-label="' + esc(dl.wd + ' ' + dl.d) + '"><div class="night-head"><h2>' + esc(dl.d) + ' <span>' + esc(dl.wd) + '</span></h2>' + tonightPill(iso) + holPill(iso) + '</div><div class="lanes">' + v + '</div></section>' : '';
     }).join('');
     main.innerHTML = monthBar('Availability for ' + monthName(avMon)) +
-      (!who.length ? '<div class="note"><p>Nobody was asked about ' + esc(monthOnly(avMon)) + ' on here.</p></div>' : '<div class="note' + (wait.length ? '' : ' green') + '"><div class="row spread"><div class="grow"><p><b>' + sent.length + ' of ' + who.length + ' have sent ' + esc(monthOnly(avMon)) + '</b> <span class="muted">· due ' + esc(RL.prettyDate(due)) + '</span></p>' + (wait.length ? '<p class="small">Still to come: ' + esc(wait.map(function (r) { return r.name; }).join(', ')) + '</p>' : '') + '</div>' + (wait.length ? '<button class="btn" id="nudge">' + ico('copy') + 'Copy a nudge</button>' : '') + '</div>' + (DEMO ? '<p class="small muted" style="margin-top:10px">In this preview January’s answers are made up, and only Lance’s and Mu’s are loaded for December.</p>' : '') + '</div>') +
+      (!who.length ? '<div class="note"><p>Nobody was asked about ' + esc(monthOnly(avMon)) + ' on here.</p></div>' : '<div class="note' + (wait.length ? '' : ' green') + '"><div class="row spread"><div class="grow"><p><b>' + sent.length + ' of ' + who.length + ' have sent ' + esc(monthOnly(avMon)) + '</b> <span class="muted">· due ' + esc(RL.prettyDate(due)) + '</span></p>' + (wait.length ? '<p class="small">Still to come: ' + esc(wait.map(function (r) { return r.name; }).join(', ')) + '</p>' : '') + '</div>' + (wait.length ? '<button class="btn" id="nudge">' + ico('copy') + 'Copy a nudge</button>' : '') + '</div>' + askLine(avMon) + (DEMO ? '<p class="small muted" style="margin-top:10px">In this preview January’s answers are made up, and only Lance’s and Mu’s are loaded for December.</p>' : '') + '</div>') +
       (nights ? nights : '<div class="empty"><p><b>No nights to plan in ' + esc(monthOnly(avMon)) + '</b></p><p class="muted">Try another month.</p></div>') + onTimeHtml();
     $$('[data-m]', main).forEach(function (b) { b.onclick = function () { avMon = addMonths(avMon, +b.dataset.m); deskAvail(main); $('[data-m="' + b.dataset.m + '"]', main).focus({ preventScroll: true }); }; });
     if ($('#nudge', main)) $('#nudge', main).onclick = function () {
       reachOut({ title: 'Nudge for ' + monthOnly(avMon), intro: 'Waiting on ' + plural(wait.length, 'person', 'people') + '. One message for the group chat:', text: monthOnly(avMon) + ' availability time 📅\n\nOpen your link and tap Yes, Maybe or No for each night. Takes two minutes. Need it by ' + RL.prettyDate(due) + ' so I can build the roster 🙏\n\nStill waiting on: ' + wait.map(function (r) { return r.name; }).join(', '), who: [] });
     };
     bindSets(main);
+  }
+  // ---------------------------------------------------------------- the two availability emails
+  var askNames = function (ids) { return ids.map(pname).filter(Boolean).sort(az).join(', '); }, askWords = { first: 'First ask', last: 'Last call' };
+  /** One line on the Availability tab: what went out, what's next, or that they're off. */
+  function askLine(m) {
+    var R = D.reminders; if (!R || m < (D.startMonth || '') || m <= tonight().slice(0, 7)) return '';
+    var days = RL.askDays(m, D.deadlineDay || 25), log = R.sent[m] || {}, bits = ['first', 'last'].map(function (k) {
+      var x = log[k]; if (x && x.ids.length) return askWords[k] + ' emailed ' + esc(RL.prettyDate(x.at.slice(0, 10))) + ' to ' + plural(x.ids.length, 'DJ');
+      return R.on && days[k] >= tonight() ? askWords[k] + ' goes out ' + esc(RL.prettyDate(days[k])) : ''; }).filter(Boolean);
+    return '<p class="small muted" id="asks" style="margin-top:10px">' + (bits.length ? bits.join(' · ') : R.on ? 'No more emails for ' + esc(monthOnly(m)) : 'Availability emails are off') + '. <a href="#/desk/setup">' + (R.on ? 'Change' : 'Turn them on') + '</a></p>';
+  }
+  function asksHtml() {
+    var R = D.reminders, head = '<section class="block" id="asks"><h2>Asking for availability</h2>'; if (!R) return head + '<p class="muted">This needs the newest code in your roster sheet first.</p></section>';
+    var from = D.startMonth || '', next = addMonths(tonight().slice(0, 7), 1), m = from > next ? from : next, day = D.deadlineDay || 25, days = RL.askDays(m, day); if (tonight() > days.last) { m = addMonths(m, 1); days = RL.askDays(m, day); }
+    var who = RL.askWho({ people: D.people, access: D.access, venues: D.venues, slots: D.slots, closures: D.closures, avail: D.avail, owner: 'P001', deadlineDay: day }, m), none = who.filter(function (x) { return !x.email; }), mails = ['first', 'last'].map(function (k) { return RL.askMail(k, who[0] || { name: 'Nova', places: regular().map(function (v) { return v.name; }) }, m, day, '(their own link)'); });
+    return head + '<p class="muted">Two friendly emails a month, only to DJs who haven’t sent theirs yet. One email covers every venue they play, and it stops the moment they answer.</p>' +
+      '<label class="tick"><input type="checkbox" id="asking"' + (R.on ? ' checked' : '') + '> Send these for me</label><p id="askstate" class="' + (R.on ? 'good' : 'muted') + '">' + (R.on ? 'On. Next up:' : 'Off. Nobody gets an email. If you turn it on:') + '</p>' +
+      '<ul class="list card"><li class="row spread"><b>' + esc(RL.prettyDate(days.first)) + '</b><span>First ask for ' + esc(monthOnly(m)) + '</span></li><li class="row spread"><b>' + esc(RL.prettyDate(days.last)) + '</b><span>Last call, the day it’s due</span></li></ul>' +
+      '<p class="small muted">They go out between 9 and 10 in the morning.' + (who.length ? ' Still to answer for ' + esc(monthOnly(m)) + ': ' + esc(who.map(function (x) { return x.name; }).join(', ')) + '.' : '') + (D.test ? ' You’re in test mode, so every one of them comes to you instead.' : '') + '</p>' + (none.length ? '<p class="small warn">No email saved for ' + esc(none.map(function (x) { return x.name; }).join(', ')) + ', so they won’t get one. Add it under People.</p>' : '') +
+      Object.keys(R.sent).sort().slice(-1).map(function (k) { return ['first', 'last'].map(function (w) { var x = R.sent[k][w]; return x && x.ids.length ? '<p class="small">' + askWords[w] + ' for ' + esc(monthOnly(k)) + ' went out ' + esc(RL.prettyDate(x.at.slice(0, 10))) + ': ' + esc(askNames(x.ids)) + '</p>' : ''; }).join(''); }).join('') +
+      '<details><summary>See the two emails</summary>' + mails.map(function (x) { return '<div class="card mail"><p><b>' + esc(x.subject) + '</b></p><p>' + esc(x.body).replace(/\n/g, '<br>') + '</p></div>'; }).join('') + '</details><button class="btn" id="asktest">Email me both to check</button></section>';
   }
   function onTimeHtml() {
     var P = D.punctuality || {}, months = D.punctualityMonths || [], word = { 'on time': ['good', 'On time'], late: ['warn', ' days late'], missing: ['muted', 'Never came'], overdue: ['warn', 'Overdue'], waiting: ['muted', 'Not due yet'] };
@@ -2303,9 +2422,9 @@ if (typeof module !== 'undefined') module.exports = RL;
         '<div class="row"><button class="btn go" data-save>Save</button>' + (v.clientCode ? '<button class="btn" data-copy="' + esc(v.clientCode) + '">' + ico('copy') + 'Copy the venue’s link</button>' : '') + '<button class="btn" data-lineup>Email them the next 7 days</button></div><div data-sure></div>' +
         '<details><summary>Usual nights</summary><ul class="list">' + usual(v.code) + '</ul><p class="small muted">A new month starts from these. You can’t change them here yet, only in the REDLINE Roster HQ sheet.</p></details></section>'; }).join('') +
       (off.length ? '<p class="muted" style="margin-top:14px">Closed for now: ' + esc(off.map(function (v) { return v.name; }).join(', ')) + '. Its people, set times and history are kept for later.</p>' : '') +
-      '<section class="block"><h2>AFL Grand Final Friday</h2><p class="muted">The other Victorian public holidays look after themselves. This one is a guess until the AFL announces it, so set the real date when it’s out.</p><div class="grid2">' + [y, y + 1].filter(function (yr) { return yr + '-10-31' >= tonight(); }).map(function (yr) { var h = RL.vicHolidays(yr, HO()).filter(function (x) { return /AFL/.test(x.name); })[0]; return '<label class="f">' + yr + ' <span class="' + (h.expected ? 'warn' : 'good') + '">' + (h.expected ? '(our guess)' : '(set by you)') + '</span><input type="date" data-afl="' + yr + '" min="' + yr + '-09-01" max="' + yr + '-10-31" value="' + esc(h.date) + '"></label>'; }).join('') + '</div></section>' +
+      asksHtml() + '<section class="block"><h2>AFL Grand Final Friday</h2><p class="muted">The other Victorian public holidays look after themselves. This one is a guess until the AFL announces it, so set the real date when it’s out.</p><div class="grid2">' + [y, y + 1].filter(function (yr) { return yr + '-10-31' >= tonight(); }).map(function (yr) { var h = RL.vicHolidays(yr, HO()).filter(function (x) { return /AFL/.test(x.name); })[0]; return '<label class="f">' + yr + ' <span class="' + (h.expected ? 'warn' : 'good') + '">' + (h.expected ? '(our guess)' : '(set by you)') + '</span><input type="date" data-afl="' + yr + '" min="' + yr + '-09-01" max="' + yr + '-10-31" value="' + esc(h.date) + '"></label>'; }).join('') + '</div></section>' +
       '<section class="block"><h2>Auto-fill and ranking</h2><p class="muted">Off means you always pick, and people are listed A to Z under Yes, Maybe and No. On brings back the old scoring and the “Auto-fill a draft” button.</p><label class="tick"><input type="checkbox" id="extras"' + (extras() ? ' checked' : '') + '> Use auto-fill and ranking on this device</label></section>' +
-      '<section class="block"><h2>This device</h2><div class="row" style="margin-top:8px"><button class="btn" id="test">Send me a test email</button><button class="btn" id="out">Sign out of the desk</button></div></section>';
+      '<section class="block"><h2>Getting in</h2><p class="muted">' + (D.google ? 'Google sign-in is on. Your desk opens with your Google account, and DJs can use theirs or their own link.' : 'Google sign-in isn’t on yet. In your roster sheet, pick REDLINE Roster > Turn on Google sign-in.') + '</p><div class="row" style="margin-top:8px"><button class="btn" id="test">Send me a test email</button><button class="btn" id="out">Sign out of the desk</button></div></section>';
     $$('[data-venue]', main).forEach(function (card) {
       var code = card.dataset.venue, sure = $('[data-sure]', card);
       $('[data-save]', card).onclick = function () { var v = { code: code }, em = $('[data-k="clientEmail"]', card); if (em.value && !em.checkValidity()) return toast('That email doesn’t look right', true); $$('[data-k]', card).forEach(function (i) { v[i.dataset.k] = i.value.trim(); }); save(this, 'Saving…', function () { return adm('admin.saveVenue', { venue: v }); }, 'Saved'); };
@@ -2320,7 +2439,12 @@ if (typeof module !== 'undefined') module.exports = RL;
     $$('[data-afl]', main).forEach(function (i) { i.onchange = function () { if (!i.value || !i.checkValidity()) return toast('Pick a date in September or October ' + i.dataset.afl, true); adm('admin.setAflFriday', { year: i.dataset.afl, date: i.value }).then(function () { toast('Saved'); return reload().catch(savedOnly); }).catch(fail); }; });
     $('#extras', main).onchange = function () { store.set('extras', this.checked ? '1' : ''); toast(this.checked ? 'Auto-fill and ranking are on' : 'Off. You’re picking'); };
     $('#test', main).onclick = function () { run(this, 'Sending…', function () { return adm('admin.mailTest', {}); }).then(function (r) { if (r) toast(r.sent ? 'Sent. Check your inbox' : DEMO ? 'Preview: no emails are sent' : 'It didn’t send', !r.sent && !DEMO); }); };
-    $('#out', main).onclick = function () { store.set('key', ''); D = null; deskKey = null; location.hash = '#/'; };
+    $('#out', main).onclick = function () { api('admin.signOut', { key: deskKey }).catch(function () { /* this device forgets it either way */ }); store.set('key', ''); D = null; deskKey = null; history.replaceState(null, '', '#/desk'); if (DEMO) { location.hash = '#/'; return; } deskDoor(); };
+    if ($('#asking', main)) $('#asking', main).onchange = function () {
+      var i = this, on = i.checked; i.disabled = true;
+      adm('admin.reminders', { on: on }).then(function (r) { D.reminders = r.reminders; toast(on ? 'On ✅ ' + (D.test ? 'Test mode: they’ll all come to you' : 'DJs who haven’t answered get asked') : 'Off. Nobody gets an email'); redraw(); var n = $('#asking'); if (n) n.focus({ preventScroll: true }); }).catch(function (e) { i.disabled = false; i.checked = !on; fail(e); });
+    };
+    if ($('#asktest', main)) $('#asktest', main).onclick = function () { run(this, 'Sending…', function () { return adm('admin.reminderTest', {}); }).then(function (r) { if (r) toast(r.sent ? 'Sent. Check your inbox' : DEMO ? 'Preview: no emails are sent' : 'They didn’t send', !r.sent && !DEMO); }); };
   }
 
   // ---------------------------------------------------------------- promo cards
@@ -2375,7 +2499,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   var meAt = 0, meSeen = 0;
   function me(route) {
     var t = route.q.t || store.get('me'), tab = route.q.tab || 'sets';
-    if (!t) return noLink();
+    if (!t) return front();
     // The key stays in the address on purpose: phones clear saved data, and a bookmarked page has to keep working.
     var tabs = [['sets', 'My gigs'], ['avail', 'Availability'], ['profile', 'Profile']].map(function (x) { return '<a href="#/me?t=' + encodeURIComponent(t) + '&tab=' + x[0] + '"' + (x[0] === tab ? ' aria-current="page"' : '') + '>' + x[1] + '</a>'; }).join('');
     var have = ME && ME.t === t, main = shell('My roster', tabs, loading('Spinning up your gigs…'), have ? meAt : null);
@@ -2383,24 +2507,30 @@ if (typeof module !== 'undefined') module.exports = RL;
       $('#fresh').onclick = function () { run(this, 'Checking…', function () { return meReload(); }).then(function (r) { if (r) toast('Up to date ✅'); }); };
       return ({ sets: meSets, avail: meAvail, profile: meProfile }[tab] || meSets)(main);
     }
-    api('me.get', { t: t }).then(function (r) { ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); store.set('me', t); keepMine(); route_(); }).catch(function (e) {
+    api('me.get', { t: t }).then(function (r) { ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); store.set('me', t); route_(); }).catch(function (e) {
       if (/in the queue/i.test(e.message)) { // signed up, waiting for the OK: not an error
         main = shell('My roster', '', '<div class="empty"><h1>You’re in the queue 🙌</h1><p class="muted" style="margin-top:8px">Buttons just needs to give you the OK. Your gigs will show up right here after that.</p><button class="btn" id="again" style="margin-top:14px">Check again</button></div>');
         $('#again', main).onclick = function () { route_(); }; return;
       }
       loadFail(main, e, function () { route_(); });
-      if (!e.offline) { main.insertAdjacentHTML('beforeend', '<button class="btn" id="other">Use a different link</button>'); $('#other', main).onclick = forgetMe; }
+      if (!e.offline) { main.insertAdjacentHTML('beforeend', '<button class="btn" id="other">Get in another way</button>'); $('#other', main).onclick = forgetMe; }
     });
   }
-  function noLink() {
-    var main = shell('My roster', '', '<form class="card stack narrow" id="lf"><h1>Who’s this? 👀</h1><p class="muted">Tap the personal link Buttons sent you, or paste it here. Do it once and this phone remembers you.</p><label class="f">Your roster link<input id="lk" autocomplete="off" required></label><button class="btn go">Open my page</button><p class="small muted">Can’t find it? Ask Buttons for a fresh one. New here? <a href="#/join">Jump on the roster</a></p></form>');
+  /** The front door. Nothing about who's playing where: just ways in. A phone that's already in goes straight through. */
+  function front(why) {
+    var home = !parseHash().path.length;
+    if (!DEMO && !why && home && (store.get('key') || store.get('me'))) { location.replace(store.get('key') ? '#/desk' : '#/me'); return; }
+    var main = shell('Come on in', '', '<div class="narrow door"><h1>Who’s this? 👀</h1><p class="muted">Redline crew only. Sign in to see your gigs and send your availability.</p>' + (why ? '<div class="note amber" role="alert"><p>' + esc(why) + '</p></div>' : '') + googleHtml() + '<p class="small muted" id="hint">Use the email Buttons has for you. Once per phone and you’re set.</p>' +
+      '<details class="card" id="link"><summary>Got a link from Buttons?</summary><form class="stack" id="lf"><p class="small muted">Tap it, or paste it here. This phone remembers you after that.</p><label class="f">Your roster link<input id="lk" autocomplete="off" required></label><button class="btn go">Open my page</button></form></details>' +
+      '<section class="newbie"><h2>New here?</h2><p class="muted">Want to play for us? Tell us about you.</p><a class="btn" href="#/join">Jump on the roster</a></section></div>', null, true);
+    bindGoogle(main, 'any');
+    var off = function () { var b = $('[data-google]', main); if (!b) return; b.remove(); $('#hint', main).remove(); $('#link', main).open = true; };
+    if (!DEMO) start().then(function (s) { if (!s.google) off(); }, function () { /* it says so on the tap */ }); // not switched on yet: links only
     $('#lf', main).onsubmit = function (e) { e.preventDefault(); var v = $('#lk', main).value.trim(), m = v.match(/[?&]t=([^&\s]+)/); location.hash = '#/me?t=' + (m ? m[1] : encodeURIComponent(v)); };
   }
-  /** Which venues are theirs, so the line-up page on this phone sticks to those. */
-  function keepMine() { store.set('mine', JSON.stringify({ v: ME.venues.map(function (v) { return v.code; }), n: ME.person.name })); }
   function forgetMe() { store.set('me', ''); store.set('mine', ''); ME = null; if (location.hash === '#/me') route_(); else location.hash = '#/me'; }
   function meApi(action, body) { return api(action, Object.assign({ t: ME.t }, body)); }
-  function meReload() { var t = ME.t; return api('me.get', { t: t }).then(function (r) { ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); keepMine(); var y = window.scrollY; route_(); window.scrollTo(0, y); return true; }); }
+  function meReload() { var t = ME.t; return api('me.get', { t: t }).then(function (r) { ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); var y = window.scrollY; route_(); window.scrollTo(0, y); return true; }); }
   function meSave(btn, label, job, msg) { return run(btn, label, job).then(function (r) { if (!r) return; closeSheet(true); toast(msg); return meReload().catch(savedOnly); }).catch(fail); }
   // Back from WhatsApp after a while? Quietly get the latest sets (never while something is being filled in).
   document.addEventListener('visibilitychange', function () { if (!document.hidden && ME && Date.now() - meSeen > 3e5 && !$('.sheet') && $('.hey')) meReload().catch(function () { /* the stamp still shows how old it is */ }); });
@@ -2450,9 +2580,9 @@ if (typeof module !== 'undefined') module.exports = RL;
       (rest.length ? '<section class="block"><h2>Still to come</h2><ul class="list card" style="margin-top:10px">' + rest.map(gig).join('') + '</ul></section>' : '') +
       (up.length ? '<div class="row" style="margin-top:16px">' + (DEMO && FRAMED ? '' : '<button class="btn" id="ics">' + ico('cal') + 'All my gigs for Apple Calendar</button>') + (up.some(function (s) { return ['LKF', 'DISC'].indexOf(s.venue) >= 0; }) ? '<button class="btn" id="promo">Make my promo pic</button>' : '') + '</div>' : '') +
       (ask.length > 1 ? '<details class="block" id="older"><summary>Older sets to tick off (' + (ask.length - 1) + ')</summary>' + ask.slice(0, -1).reverse().map(how).join('') + '</details>' : '') +
-      (past.length ? '<details class="block"><summary>In the bag this month (' + past.length + ')</summary><ul class="list card">' + past.reverse().map(function (s) { return '<li>' + esc(RL.prettyDate(s.date)) + ' · ' + esc(gigPlace(s)) + ' · ' + esc(RL.prettyTime(s.start)) + '–' + esc(s.actualEnd || s.end ? RL.prettyTime(s.actualEnd || s.end) : 'close') + '</li>'; }).join('') + '</ul></details>' : '') + '<p class="how"><a class="btn ghost" href="#/?my=1">Full line-up 📅</a><button class="btn ghost" id="how">How it works 🎧</button></p></div>';
+      (past.length ? '<details class="block"><summary>In the bag this month (' + past.length + ')</summary><ul class="list card">' + past.reverse().map(function (s) { return '<li>' + esc(RL.prettyDate(s.date)) + ' · ' + esc(gigPlace(s)) + ' · ' + esc(RL.prettyTime(s.start)) + '–' + esc(s.actualEnd || s.end ? RL.prettyTime(s.actualEnd || s.end) : 'close') + '</li>'; }).join('') + '</ul></details>' : '') + '<p class="how"><a class="btn ghost" href="#/lineup">Full line-up 📅</a><button class="btn ghost" id="how">How it works 🎧</button></p></div>';
     var byId = function (id) { return ME.shifts.filter(function (x) { return x.id === id; })[0]; }, each = function (k, fn) { $$('[data-' + k + ']', main).forEach(function (b) { b.onclick = function () { fn(b, b.dataset[k]); }; }); };
-    $('#notme', main).onclick = function () { openSheet('Not ' + ME.person.name + '?', '<p>This phone will forget this page. You’ll need your own link to get back in.</p><div class="row" style="margin-top:14px"><button class="btn go" id="y">Switch</button><button class="btn" id="n">Stay here</button></div>', function (sh) { $('#y', sh).onclick = function () { closeSheet(true); forgetMe(); }; $('#n', sh).onclick = function () { closeSheet(true); }; }); };
+    $('#notme', main).onclick = function () { openSheet('Not ' + ME.person.name + '?', '<p>This phone will forget this page. You’ll need Google or your own link to get back in.</p><div class="row" style="margin-top:14px"><button class="btn go" id="y">Switch</button><button class="btn" id="n">Stay here</button></div>', function (sh) { $('#y', sh).onclick = function () { closeSheet(true); forgetMe(); }; $('#n', sh).onclick = function () { closeSheet(true); }; }); };
     each('c', function (b, id) { meSave(b, 'Confirming…', function () { return meApi('me.confirm', { shiftId: id }); }, 'You’re in ✅ See you there'); });
     if ($('#allc', main)) $('#allc', main).onclick = function () { meSave(this, 'Confirming…', function () { return meApi('me.confirm', { shiftIds: unsure.map(function (s) { return s.id; }) }); }, 'All confirmed ✅ Legend'); };
     var finished = function (b, id, end) { var odd = RL.finishProblem(byId(id), end); if (odd) return toast(odd, true); meSave(b, 'Saving…', function () { return meApi('me.checkout', { shiftId: id, end: end }); }, 'Got it, thanks 🙌'); };
@@ -2592,7 +2722,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   var igHandle = function (v) { v = String(v || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, ''); return v ? '@' + v : ''; };
   function meProfile(main) {
     var p = ME.person, f = function (k, label, type, ac, ph) { return '<label class="f">' + label + '<input data-k="' + k + '" type="' + (type || 'text') + '" autocomplete="' + (ac || 'off') + '" value="' + esc(p[k] || '') + '" placeholder="' + (ph || '') + '"></label>'; };
-    main.innerHTML = '<form class="stack narrow" id="pf"><h1>Behind the scenes</h1><p class="muted">Your details, for Buttons’ eyes only. You’re on the roster as <b>' + esc(p.name) + '</b>. Want that changed? Message them.</p>' + f('realName', 'Real name', 'text', 'name') + f('phone', 'Phone', 'tel', 'tel') + f('email', 'Email', 'email', 'email') + f('instagram', 'Instagram', 'text', 'off', '@yourname') + f('genres', 'Your sound', 'text', 'off', 'e.g. Open format, house, K-pop') +
+    main.innerHTML = '<form class="stack narrow" id="pf"><h1>Behind the scenes</h1><p class="muted">Your details, for Buttons’ eyes only. You’re on the roster as <b>' + esc(p.name) + '</b>. Want that changed? Message them.</p>' + f('realName', 'Real name', 'text', 'name') + f('phone', 'Phone', 'tel', 'tel') + f('email', 'Email (you sign in with this one)', 'email', 'email') + f('instagram', 'Instagram', 'text', 'off', '@yourname') + f('genres', 'Your sound', 'text', 'off', 'e.g. Open format, house, K-pop') +
       '<label class="f">Logo or photo for promo (optional)<input type="file" id="files" accept="image/*,.pdf,.ai,.eps,.svg" multiple></label><button class="btn go wide" id="save">Save</button><p class="small muted">Tip: add this page to your home screen and it opens straight to your gigs.</p></form>';
     $('#pf', main).onsubmit = function (e) {
       e.preventDefault(); var prof = {}; $$('[data-k]', main).forEach(function (i) { prof[i.dataset.k] = i.value.trim(); }); prof.instagram = igHandle(prof.instagram);
@@ -2603,9 +2733,9 @@ if (typeof module !== 'undefined') module.exports = RL;
   // ================================================================ SIGN-UP
   function join() {
     var main = shell('Jump on the roster', '', loading('Spinning it up…'));
-    api('public.roster', {}).then(function (r) {
+    start().then(function (r) {
       var venues = r.venues.filter(function (v) { return v.code !== 'EVENTS'; }), chips = function (k, list, first) { return '<div class="chips">' + list.map(function (x) { return '<button type="button" class="chip" data-' + k + '="' + esc(x) + '" aria-pressed="' + (x === first) + '">' + esc(x) + '</button>'; }).join('') + '</div>'; };
-      main.innerHTML = '<form class="stack narrow" id="f"><h1>Jump on the roster</h1><p class="muted">Fill this in once. Buttons checks you out, and if it’s a fit you’ll get your own page for gigs and availability.</p>' +
+      main.innerHTML = '<form class="stack narrow" id="f"><h1>Jump on the roster</h1><p class="muted">Fill this in once. Buttons checks you out, and if it’s a fit you’ll get your own page for gigs and availability. Already on it? <a href="#/me">Sign in</a>.</p>' +
         '<label class="f">DJ / stage name<input name="name" autocomplete="nickname" required></label><label class="f">Email<input name="email" type="email" autocomplete="email" required></label><label class="f">Phone, for WhatsApp<input name="phone" type="tel" autocomplete="tel"></label><div class="grid2"><label class="f">Real name<input name="realName" autocomplete="name"></label><label class="f">Instagram<input name="instagram" placeholder="@yourname"></label></div>' +
         '<fieldset><legend>What do you do?</legend>' + chips('role', ROLES, 'DJ') + '</fieldset><fieldset><legend>Where are you keen to play?</legend>' + chips('ven', venues.map(function (v) { return v.name; })) + '</fieldset>' +
         '<label class="f">What’s your sound?<input name="genres" placeholder="e.g. Open format, house, K-pop"></label><label class="f">Tell us your story. Got a mix? Drop the link.<textarea name="about"></textarea></label><label class="f">Logo or photo (optional)<input type="file" id="files" accept="image/*,.pdf,.svg" multiple></label><p class="small muted">Only Buttons sees your contact details.</p><button class="btn go wide" id="send">Send to Buttons</button></form>';
@@ -2615,13 +2745,13 @@ if (typeof module !== 'undefined') module.exports = RL;
         new FormData(ev.target).forEach(function (v, k) { if (typeof v === 'string') prof[k] = v.trim(); }); prof.instagram = igHandle(prof.instagram); prof.roles = on('role'); prof.venues = on('ven');
         if (!prof.name) return toast('What’s your DJ name?', true); if (!prof.roles.length) return toast('Pick what you do: DJ, MC or Media', true);
         run($('#send', main), 'Sending…', function () { return readFiles($('#files', main)).then(function (files) { return api('join', { profile: prof, files: files }); }); }).then(function (x) {
-          if (!x) return; main.innerHTML = '<div class="narrow"><h1 class="hey" tabindex="-1">Got it, ' + esc(prof.name) + ' ✅</h1><p>Buttons has your details and will be in touch. No need to send it twice.</p><a class="btn" href="#/" style="margin-top:12px">See who’s spinning</a></div>'; window.scrollTo(0, 0); $('h1', main).focus({ preventScroll: true });
+          if (!x) return; main.innerHTML = '<div class="narrow"><h1 class="hey" tabindex="-1">Got it, ' + esc(prof.name) + ' ✅</h1><p>Buttons has your details and will be in touch. No need to send it twice.</p><a class="btn" href="#/" style="margin-top:12px">Done</a></div>'; window.scrollTo(0, 0); $('h1', main).focus({ preventScroll: true });
         });
       };
     }).catch(function (e) { loadFail(main, e, join); });
   }
 
-  // ================================================================ VENUE + PUBLIC
+  // ================================================================ LINE-UPS
   function lineupHtml(rows, closures, many) {
     var by = {}; rows.forEach(function (r) { (by[r.date] = by[r.date] || { sets: [], shut: [] }).sets.push(r); });
     (closures || []).forEach(function (c) { if (!RL.dayNum(c.date) || (by[c.date] && by[c.date].sets.some(function (s) { return s.venue === c.venue; }))) return; (by[c.date] = by[c.date] || { sets: [], shut: [] }).shut.push(c.venue); });
@@ -2649,37 +2779,34 @@ if (typeof module !== 'undefined') module.exports = RL;
     }).catch(function (e) { loadFail(main, e, function () { client(route); }); });
   }
 
-  var pubVenue = '';
-  function publicView() {
-    var main = shell('Who’s spinning?', '', loading('Spinning up the line-up…'), null, true);
-    api('public.roster', {}).then(function (r) {
-      r.venues.forEach(function (v) { lineNames[v.code] = v.name; });
-      // A DJ sees their own venues, and an event only if they're on it. The owner sees the lot.
-      var me = store.get('me') && (DEMO ? parseHash().q.my : !store.get('key')) ? store.json('mine') : null, own = !!(me && me.v);
-      if (own) {
-        var evs = {}; r.lineup.forEach(function (x) { if (x.venue === 'EVENTS' && x.name === me.n) evs[x.date + '|' + x.event] = 1; });
-        r.lineup = r.lineup.filter(function (x) { return x.venue === 'EVENTS' ? evs[x.date + '|' + x.event] : me.v.indexOf(x.venue) >= 0; }); r.closures = r.closures.filter(function (c) { return c.venue === '*' || me.v.indexOf(c.venue) >= 0; });
-        r.venues = r.venues.filter(function (v) { return me.v.indexOf(v.code) >= 0 || v.code === 'EVENTS' && Object.keys(evs).length; }); if (!r.venues.some(function (v) { return v.code === pubVenue; })) pubVenue = '';
-      }
+  /** Who's on at the places a DJ plays, plus any event they're on. The roster only sends those. */
+  var luVenue = '';
+  function lineup() {
+    var t = store.get('me'); if (!t) return front();
+    var main = shell('Full line-up', '', loading('Spinning up the line-up…'));
+    api('me.lineup', { t: t }).then(function (r) {
+      r.venues.forEach(function (v) { lineNames[v.code] = v.name; }); if (!r.venues.some(function (v) { return v.code === luVenue; })) luVenue = '';
       var draw = function () {
-        var f = function (x) { return !pubVenue || x.venue === pubVenue; };
-        main.innerHTML = '<h1>Who’s spinning?</h1>' + (own ? '<p class="muted">Just the spots you play.</p>' : '') + (own && r.venues.length < 2 ? '' : '<div class="chips" role="group" aria-label="Venue" style="margin-top:14px"><button class="chip" data-v="" aria-pressed="' + !pubVenue + '">All</button>' + r.venues.map(function (v) { return '<button class="chip" data-v="' + esc(v.code) + '" aria-pressed="' + (pubVenue === v.code) + '">' + esc(shortVenue(v.code)) + '</button>'; }).join('') + '</div>') + lineupHtml(r.lineup.filter(f), r.closures.filter(f), true) + (own ? '<p style="margin-top:32px"><a class="btn" href="#/me">Back to my gigs</a></p>' : '<p class="muted" style="margin-top:32px">On the decks yourself? <a href="#/join">Jump on the roster</a>, or <a href="#/me">open your page</a>.' + (store.get('key') ? ' <a href="#/desk">Open the desk</a>.' : '') + '</p>');
-        $$('[data-v]', main).forEach(function (b) { b.onclick = function () { pubVenue = b.dataset.v; draw(); $('[data-v="' + pubVenue + '"]', main).focus({ preventScroll: true }); }; });
+        var f = function (x) { return !luVenue || x.venue === luVenue; };
+        main.innerHTML = '<h1>Who’s spinning?</h1><p class="muted">Just the spots you play. Keep it in the crew 🤫</p>' + (r.venues.length < 2 ? '' : '<div class="chips" role="group" aria-label="Venue" style="margin-top:14px"><button class="chip" data-v="" aria-pressed="' + !luVenue + '">All</button>' + r.venues.map(function (v) { return '<button class="chip" data-v="' + esc(v.code) + '" aria-pressed="' + (luVenue === v.code) + '">' + esc(shortVenue(v.code)) + '</button>'; }).join('') + '</div>') + lineupHtml(r.lineup.filter(f), r.closures.filter(f), true) + '<p style="margin-top:32px"><a class="btn" href="#/me">Back to my gigs</a></p>';
+        $$('[data-v]', main).forEach(function (b) { b.onclick = function () { luVenue = b.dataset.v; draw(); $('[data-v="' + luVenue + '"]', main).focus({ preventScroll: true }); }; });
       }; draw();
-    }).catch(function (e) { loadFail(main, e, publicView); });
+    }).catch(function (e) { if (/out of date/.test(e.message)) e = new Error('This page needs the newest code in the roster sheet first.'); loadFail(main, e, lineup); });
   }
 
   // ================================================================ router
   var lastPage = null;
   function route_() {
     closeSheet(true);
+    if (/^#(?!\/)(.*&)?(id_token|error)=/.test(location.hash)) return fromGoogle();
     var r = parseHash(), page = r.path[0] || '';
     if (page !== lastPage) { D = null; ME = null; lastPage = page; }
     if (page === 'desk') return desk(r);
     if (page === 'me') return me(r);
     if (page === 'join') return join();
     if (page === 'client') return client(r);
-    return publicView();
+    if (page === 'lineup') return lineup();
+    return front();
   }
   window.addEventListener('hashchange', function () { route_(); window.scrollTo(0, 0); var m = $('#main'); if (m) m.focus({ preventScroll: true }); });
   route_();
