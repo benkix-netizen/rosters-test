@@ -199,7 +199,11 @@ button.set { cursor: pointer; transition: background-color .15s; }
 .m-pick { display: grid; grid-template-columns: 104px minmax(0, 1fr) var(--tap); gap: 4px; align-items: center; } .m-pick .t { font-size: 14px; line-height: 1.3; color: var(--muted); font-variant-numeric: tabular-nums; }
 .m-venue > .m-sets { flex: 1; min-width: 0; } .m-sets:has(> .m-pick) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 6px 10px; }
 
-/* month at a glance */
+/* month at a glance, a card per week */
+.week { background: var(--panel); border-radius: var(--r2); padding: 12px 14px 4px; margin-top: 18px; }
+.week-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; padding-bottom: 8px; font-size: 15px; font-weight: 600; }
+.week-head h2 { font-size: 24px; font-stretch: 62%; font-variation-settings: 'wdth' 62; line-height: 1.1; } .week-head h2 span { margin-left: 6px; font-size: 16px; font-weight: 600; color: var(--muted); font-stretch: 100%; font-variation-settings: 'wdth' 100; }
+@media (max-width: 560px) { .week { padding-inline: 10px; } }
 .m-night { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 14px; border-top: 1px solid var(--line); padding: 10px 0; }
 .m-date { font-weight: 800; font-size: 19px; font-stretch: 70%; font-variation-settings: 'wdth' 70; padding-top: 9px; }
 .m-date .pill { margin-top: 4px; }
@@ -1357,6 +1361,11 @@ if (typeof module !== 'undefined') module.exports = RL;
     each('addnight', function (b, v) { var x = v.split('|'); deskWeek = mondayOf(x[1]); deskMon = x[1].slice(0, 7); save(b, 'Adding…', function () { return adm('admin.addNight', { venue: x[0], date: x[1], like: x[2] }); }, function (r) { return plural(r.added, 'draft set') + ' added for ' + RL.prettyDate(x[1]); }); });
     each('dismiss', function (b, v) { store.set('dismissedNights', (store.get('dismissedNights') || '') + ',' + v); deskRoster(main); var n = $('#big', main); if (n) { n.open = true; $('summary', n).focus({ preventScroll: true }); } });
     each('reopen', function (b, v) { var x = v.split('|'); reopen(b, x[0], x[1], ''); });
+    // Straight to that month, every venue, as one list to fill.
+    each('draft', function (b, v) {
+      deskView = 'month'; store.set('view', 'month'); deskMon = v; deskVenue = 'all'; deskRoster(main);
+      var h = $('.bar h1', main); h.tabIndex = -1; h.focus({ preventScroll: true }); h.parentNode.scrollIntoView();
+    });
     each('pub', function (b, v) { publishSheet(v); });
     each('autofill', function (b, v) { autofillSheet(v); });
     each('gen', function (b, v) { generateSheet(v); });
@@ -1398,7 +1407,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     return Object.keys(m).sort().map(function (k) {
       var n = monthOnly(k), x = m[k];
       return '<div class="note amber row spread"><div class="grow"><p><b>' + (x.live ? plural(x.total, 'draft set') + ' in ' + esc(n) : esc(n) + ' is a draft') + '</b></p><p class="small">' + (x.live ? '' : plural(x.total, 'set') + ', ') + (x.open ? x.open + ' still to fill' : 'all filled') + '. Only you can see drafts.</p></div>' +
-        '<div class="row">' + (x.open && extras() ? '<button class="btn" data-autofill="' + k + '">Auto-fill</button>' : '') + '<button class="btn" data-pub="' + k + '">Publish…</button></div></div>';
+        '<div class="row">' + (x.open && extras() ? '<button class="btn" data-autofill="' + k + '">Auto-fill</button>' : '') + '<button class="btn go" data-draft="' + k + '">Open ' + esc(n) + '</button><button class="btn" data-pub="' + k + '">Publish…</button></div></div>';
     }).join('');
   }
 
@@ -1419,7 +1428,7 @@ if (typeof module !== 'undefined') module.exports = RL;
       return c.personId === s.personId ? '' : '<option value="' + esc(c.personId) + '">' + esc(c.name + ' · ' + bits.join(' · ')) + '</option>';
     }, group = function (label, list) { var h = list.map(opt).join(''); return h ? '<optgroup label="' + label + '">' + h + '</optgroup>' : ''; };
     return '<select class="pick" data-pick="' + esc(s.id) + '" aria-label="' + esc(RL.prettyDate(s.date) + ', ' + placeOf(s) + ', ' + s.position + ', ' + timeRange(s)) + '">' +
-      (s.personId ? '<option value="' + esc(s.personId) + '" selected>' + esc(pname(s.personId)) + '</option><option value="">Take ' + esc(pname(s.personId)) + ' off</option>' : '<option value="" selected>' + (s.status === 'cover' ? 'Needs cover' : 'Open') + ' · ' + whoFree(s, ctx, rows) + '</option>') +
+      (s.personId ? '<option value="' + esc(s.personId) + '" selected>' + esc(pname(s.personId)) + '</option><option value="">Take ' + esc(pname(s.personId)) + ' off</option>' : '<option value="" selected>' + (s.status === 'cover' ? 'Needs cover' : 'Open') + (g.yes.length + g.maybe.length ? ' · ' + whoFree(s, ctx, rows) : '') + '</option>') +
       group('Said yes', g.yes) + group('Maybe, if you’re stuck', g.maybe) + group('Haven’t answered', g.blank) + group('Said no, booked or not on this list', g.other) +
       '<optgroup label="Something else"><option value="+">Type a name…</option></optgroup></select>';
   }
@@ -1496,10 +1505,11 @@ if (typeof module !== 'undefined') module.exports = RL;
     return '<div class="empty"><p><b>Nothing on the roster ' + when + '</b></p><p class="muted">Start the month and its usual nights appear as empty draft sets, ready for you to fill.</p><button class="btn go" data-gen="' + m + '" style="margin-top:10px">Start ' + esc(monthName(m)) + '</button></div>';
   }
   function monthHtml(days) {
-    var ctx = rctx(), rows = days.map(function (iso) {
+    var ctx = rctx(), weeks = [], left = {}, rows = days.map(function (iso) {
       var vs = liveVenues().map(function (v) {
         if (deskVenue !== 'all' && deskVenue !== v.code) return '';
         var sets = D.shifts.filter(function (s) { return s.date === iso && s.venue === v.code && alive(s); }).sort(byStart);
+        sets.forEach(function (s) { if (!s.personId && canPick(s)) left[mondayOf(iso)] = (left[mondayOf(iso)] || 0) + 1; });
         if (!sets.length) return v.code !== 'EVENTS' && isShut(v.code, iso) ? '<div class="m-venue">' + vtag(v.code) + '<span class="shut">' + ico('lock') + 'Closed</span></div>' : '';
         return '<div class="m-venue">' + vtag(v.code) + '<div class="m-sets">' + sets.map(function (s) {
           var past = RL.phase(s, nowMin()) === 'past';
@@ -1509,12 +1519,17 @@ if (typeof module !== 'undefined') module.exports = RL;
         }).join('') + '</div></div>';
       }).join('');
       if (!vs) return '';
-      return '<section class="m-night' + (iso < tonight() ? ' done' : '') + '"><h2 class="m-date">' + esc(RL.prettyDate(iso)) + (iso === tonight() ? '<br>' + tonightPill(iso) : '') + '</h2><div>' + vs + (RL.nightInfo(iso, HO()) ? '<div style="margin-top:8px">' + holPill(iso) + '</div>' : '') + '</div></section>';
+      var mon = mondayOf(iso), wk = weeks[weeks.length - 1]; if (!wk || wk.mon !== mon) weeks.push(wk = { mon: mon, from: iso, html: '' }); wk.to = iso;
+      wk.html += '<section class="m-night' + (iso < tonight() ? ' done' : '') + '"><h3 class="m-date">' + esc(RL.prettyDate(iso)) + (iso === tonight() ? '<br>' + tonightPill(iso) : '') + '</h3><div>' + vs + (RL.nightInfo(iso, HO()) ? '<div style="margin-top:8px">' + holPill(iso) + '</div>' : '') + '</div></section>'; return '1';
     }).join('');
     if (!rows) return emptyRoster(deskMon, 'in ' + monthOnly(deskMon));
     var tally = {}; D.shifts.forEach(function (s) { if (s.personId && alive(s) && s.date.slice(0, 7) === deskMon && (deskVenue === 'all' || s.venue === deskVenue)) { var t = tally[s.personId] = tally[s.personId] || { n: 0, h: 0 }; t.n++; t.h += RL.hours(s); } });
     var ids = Object.keys(tally).sort(function (a, b) { return az(pname(a), pname(b)); });
-    return '<div style="margin-top:16px">' + rows + '</div>' + (ids.length ? '<section class="block"><h2>Sets per person</h2>' + wide('Sets per person', '<tr><th>Who</th><th class="r">Sets</th><th class="r">Hours</th></tr>' + ids.map(function (id) { return '<tr><td>' + esc(pname(id)) + '</td><td class="r">' + tally[id].n + '</td><td class="r">' + tally[id].h + '</td></tr>'; }).join('')) + '</section>' : '');
+    var first = mondayOf(days[0]);
+    return weeks.map(function (w) {
+      var n = (RL.dayNum(w.mon) - RL.dayNum(first)) / 7 + 1, a = dayLabel(w.from).d, z = dayLabel(w.to).d, over = w.to < tonight();
+      return '<section class="week" aria-label="Week ' + n + '"><div class="week-head"><h2>Week ' + n + ' <span>' + esc(a === z ? a : a.split(' ')[0] + '–' + z) + '</span></h2>' + (over ? '' : left[w.mon] ? '<span class="warn">' + left[w.mon] + ' to fill</span>' : '<span class="good">' + ico('check') + ' All filled</span>') + '</div>' + w.html + '</section>';
+    }).join('') + (ids.length ? '<section class="block"><h2>Sets per person</h2>' + wide('Sets per person', '<tr><th>Who</th><th class="r">Sets</th><th class="r">Hours</th></tr>' + ids.map(function (id) { return '<tr><td>' + esc(pname(id)) + '</td><td class="r">' + tally[id].n + '</td><td class="r">' + tally[id].h + '</td></tr>'; }).join('')) + '</section>' : '');
   }
 
   /** Big nights in the next 90 days where a venue has nothing booked and isn't marked closed. */
