@@ -92,6 +92,13 @@
     var w = measure(text, family, 100) || 1;
     return Math.max(min || 10, Math.min(max, Math.floor((100 * maxW) / w)));
   }
+  // A name too long even at the smallest size gets cut, so it can't run off the card.
+  function clip(name, family, maxW, size, V) {
+    var s = String(name || ""), w = function (v) { return measure(V.displayCase(v), family, size); };
+    if (!s || w(s) <= maxW) return s;
+    while (s.length > 1 && w(s + "…") > maxW) s = s.slice(0, -1);
+    return s.trim() + "…";
+  }
   function x(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c];
@@ -240,7 +247,7 @@
         var nm = s.assignedDJ ? V.displayCase(s.assignedDJ) : "TBA";
         var sz = Math.min(size, fit(nm, V.display, W - 2 * M - timeW, size, 28));
         y += size * lead;
-        out += nameText(M, y - (size - sz) * 0.1, sz, s.assignedDJ, V);
+        out += nameText(M, y - (size - sz) * 0.1, sz, clip(s.assignedDJ, V.display, W - 2 * M - timeW, sz, V), V);
         out += V.italicTimes
           ? t(W - M, y - 6, 40, "PromoSerifItalic, Georgia, serif", V.muted, x(shortTime(s.setTime).toLowerCase()), ' text-anchor="end"')
           : label(W - M, y - 4, 32, V.muted, x(shortTime(s.setTime)), ' text-anchor="end"');
@@ -263,6 +270,7 @@
     var y = top, out = "";
     rows.forEach(function (r) {
       y += rowH;
+      if (measure(r.names.join(" / "), V.display, 18) > W - 2 * M - dateW) r.names = r.names.map(function (n) { return clip(n, V.display, (W - 2 * M - dateW) / r.names.length - 14, 18, V); });
       var str = r.names.length ? r.names.join(" / ") : "TBA";
       var sz = Math.min(size, fit(str, V.display, W - 2 * M - dateW, size, 18));
       var by = y - (rowH - size) * 0.2;
@@ -288,7 +296,7 @@
       var nm = s.assignedDJ ? V.displayCase(s.assignedDJ) : "TBA";
       var sz = fit(nm, V.display, W - 2 * M - 40, size, 40);
       y += size * 1.05;
-      out += nameText(M - 4, y - (size - sz) * 0.15, sz, s.assignedDJ, V);
+      out += nameText(M - 4, y - (size - sz) * 0.15, sz, clip(s.assignedDJ, V.display, W - 2 * M - 40, sz, V), V);
     });
     return frame(V, W, H, "LIVE DJS", h.svg + out, y);
   }
@@ -297,6 +305,7 @@
     var name = V.displayCase(d.dj);
     var signW = V.sign ? 130 : 0;
     var size = fit(name, V.display, W - 2 * M - 40 - signW, H > 1500 ? 320 : 240, 90);
+    name = clip(name, V.display, W - 2 * M - 40 - signW, size, V);
     var y = M + 150 + 40;
     var svg = tag(M, y, 34, V.accent, "CATCH ME LIVE", V);
     if (signW) svg += hkSign(V, W - M, y - 30, Math.min(230, size * 1.02 + 30));
