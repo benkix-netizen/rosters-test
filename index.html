@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'sha256-G1fs9fRgNfjFkHiwEeFyu9JZsFMgKLfxPlLT+2nyj60=' 'sha256-sONmgudXgBKOrnU7AhR1oJe5yAnEl6oTHjlxT/ch6eE=' 'sha256-cxYSsoWTWdX9pWnuxz8mALyfJbpOTcpWD0UU/2axGKk=' 'sha256-EqcJnjaq7bZVnAxeGmOrlaWsSW4UkIYrVICM/wiPJDM=' 'sha256-98AGjjgPjF8IKOmerzra5bDC1WhcZMb/6IW/Ss4IZVs='; worker-src blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'sha256-G1fs9fRgNfjFkHiwEeFyu9JZsFMgKLfxPlLT+2nyj60=' 'sha256-sONmgudXgBKOrnU7AhR1oJe5yAnEl6oTHjlxT/ch6eE=' 'sha256-2EbbH9WH1GsUc77snyzw2+7m+dhnoVjmm+3psRCYVq4=' 'sha256-EqcJnjaq7bZVnAxeGmOrlaWsSW4UkIYrVICM/wiPJDM=' 'sha256-98AGjjgPjF8IKOmerzra5bDC1WhcZMb/6IW/Ss4IZVs='; worker-src blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1B1416">
@@ -1276,18 +1276,18 @@ if (r) out += '<rect x="2.500" y="2.500" width="95" height="95" fill="none" stro
 return out.replace(/(\.\d*?[1-9])0+(?=[^\d])/g, '$1');
 }
 function art(a, big) { return '<svg class="art ' + (a.kind === 'level' ? 'disc-art' : 'sleeve-art') + (a.on || a.kind === 'white' ? '' : ' off') + '" viewBox="0 0 100 100" aria-hidden="true">' + inside(a, !a.on, big === 'later' ? big : big ? 'b' : 's') + '</svg>'; }
-var CARD = 620, cardAt = function (W, H) { return [(W - CARD) / 2, Math.round((H - CARD) / 2 - (H > 1500 ? 170 : 130)), CARD]; };
-function cardTop(a, W, H) { var p = cardAt(W, H); return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><svg x="' + p[0] + '" y="' + p[1] + '" width="' + CARD + '" height="' + CARD + '" viewBox="0 0 100 100">' + inside(Object.assign({}, a, { on: true }), false, '') + '</svg></svg>'; }
+function cardAt(W, H) { return H > 1500 ? [(W - 620) / 2, Math.round((H - 620) / 2 - 170), 620] : [(W - 590) / 2, 172, 590]; }
+function cardTop(a, W, H) { var p = cardAt(W, H); return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><svg x="' + p[0] + '" y="' + p[1] + '" width="' + p[2] + '" height="' + p[2] + '" viewBox="0 0 100 100">' + inside(Object.assign({}, a, { on: true }), false, '') + '</svg></svg>'; }
 function card(a, who, W, H, css, fit) {
 var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }, up = function (s) { return String(s).toUpperCase(); };
-var S = CARD, x = cardAt(W, H)[0], y = cardAt(W, H)[1], name = up(a.name), size = fit(name, 'PromoAnton', W - 150, 170, 70), base = y + S + 90 + Math.round(size), line = shareLine(a), ls = fit(line, 'PromoBarlow', W - 170, 50, 32), glow = a.kind === 'made' ? (COLOURS[a.colour] || COLOURS.red)[0] : a.kind === 'level' ? VINYL[a.vinyl][0][1][1] : '#D01C1C', rays = '';
+var at = cardAt(W, H), x = at[0], y = at[1], S = at[2], tall = H > 1500, name = up(a.name), size = fit(name, 'PromoAnton', W - 150, 170, 70), base = y + S + Math.round(tall ? 90 + size : 62 + size * .86), line = shareLine(a), ls = fit(line, 'PromoBarlow', W - 170, 50, 32), glow = a.kind === 'made' ? (COLOURS[a.colour] || COLOURS.red)[0] : a.kind === 'level' ? VINYL[a.vinyl][0][1][1] : '#D01C1C', rays = '';
 for (var i = 0; i < 24; i++) rays += '<path d="M0 0L-46 -1500H46z" transform="rotate(' + i * 15 + ')"/>';
 var t = function (yy, fs, fam, fill, s, sp) { return '<text x="' + W / 2 + '" y="' + yy + '" font-size="' + fs + '" font-family="' + fam + '" fill="' + fill + '" text-anchor="middle"' + (sp ? ' letter-spacing="' + sp + '"' : '') + '>' + esc(s) + '</text>'; };
 return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><defs><style>' + css + '</style><radialGradient id="g" cx="50%" cy="' + Math.round((y + S / 2) / H * 100) + '%" r="62%"><stop offset="0" stop-color="' + glow + '" stop-opacity=".62"/><stop offset="1" stop-color="' + glow + '" stop-opacity="0"/></radialGradient></defs>' +
 '<rect width="100%" height="100%" fill="#1B1416"/><rect width="100%" height="100%" fill="url(#g)"/><g transform="translate(' + W / 2 + ' ' + (y + S / 2) + ')" fill="#fff" opacity=".045">' + rays + '</g>' +
-t(y - 92, 44, 'PromoBarlow', '#FFB547', 'ACHIEVEMENT UNLOCKED', 7) + (a.kind === 'level' ? '<circle cx="' + W / 2 + '" cy="' + (y + S / 2 + 18) + '" r="' + S / 2 + '" fill="#000" opacity=".4"/>' : '<rect x="' + (x + 10) + '" y="' + (y + 20) + '" width="' + S + '" height="' + S + '" rx="10" fill="#000" opacity=".4"/>') +
-'<svg x="' + x + '" y="' + y + '" width="' + S + '" height="' + S + '" viewBox="0 0 100 100">' + inside(Object.assign({}, a, { on: true, fine: true }), false, 'drawn') + '</svg>' + t(base, size, 'PromoAnton', '#fff', name) + t(base + 82, ls, 'PromoBarlow', '#E4D8D4', line) +
-t(H - (H > 1500 ? 250 : 90), fit(up(who), 'PromoAnton', W - 200, 72, 40), 'PromoAnton', '#fff', up(who)) + t(H - (H > 1500 ? 190 : 42), 32, 'PromoBarlow', '#C9BBBE', 'REDLINE ARTISTRY', 9) + '</svg>';
+t(y - (tall ? 92 : 56), 44, 'PromoBarlow', '#FFB547', 'ACHIEVEMENT UNLOCKED', 7) + (a.kind === 'level' ? '<circle cx="' + W / 2 + '" cy="' + (y + S / 2 + 18) + '" r="' + S / 2 + '" fill="#000" opacity=".4"/>' : '<rect x="' + (x + 10) + '" y="' + (y + 20) + '" width="' + S + '" height="' + S + '" rx="10" fill="#000" opacity=".4"/>') +
+'<svg x="' + x + '" y="' + y + '" width="' + S + '" height="' + S + '" viewBox="0 0 100 100">' + inside(Object.assign({}, a, { on: true, fine: true }), false, 'drawn') + '</svg>' + t(base, size, 'PromoAnton', '#fff', name) + t(base + (tall ? 82 : 76), ls, 'PromoBarlow', '#E4D8D4', line) +
+t(H - (tall ? 250 : 132), fit(up(who), 'PromoAnton', W - 200, 72, 40), 'PromoAnton', '#fff', up(who)) + t(H - (tall ? 190 : 74), 32, 'PromoBarlow', '#C9BBBE', 'REDLINE ARTISTRY', 9) + '</svg>';
 }
 function shareLine(a) {
 if (a.kind === 'level') return a.n === 1 ? 'First set with Redline' : comma(a.n) + ' sets with Redline';
