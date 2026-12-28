@@ -81,7 +81,7 @@ h1 { font-size: 34px; } h2 { font-size: 25px; } h3 { font-size: 17px; line-heigh
 p { margin: 6px 0; max-width: 70ch; }
 p, li { text-wrap: pretty; }
 .block { margin-top: 36px; }
-.block > h2 + p { margin-top: 6px; }
+.block > h2 + p { margin-top: 6px; } .block > h2 + .list { margin-top: 12px; }
 .muted { color: var(--muted); } .small { font-size: 14px; }
 .warn { color: var(--amber); } .bad { color: var(--red-text); } .good { color: var(--green); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -304,9 +304,99 @@ body.locked .toasts { bottom: auto; top: max(12px, env(safe-area-inset-top)); }
 /* a DJ's own pages */
 .hey { font-size: 44px; font-weight: 900; font-stretch: 62%; font-variation-settings: 'wdth' 62; line-height: 1; }
 .next { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 16px; margin-top: 16px; }
-.next.live { background: var(--green-wash); border-color: var(--green); }
 .next .when { font-size: 40px; font-weight: 900; font-stretch: 62%; font-variation-settings: 'wdth' 62; line-height: 1.02; margin: 10px 0 2px; }
 .next .time { font-size: 21px; font-weight: 700; }
+/* The next gig is a ticket in the venue's own colours, the same ones as its promo pics. The record sits behind it. */
+@font-face { font-family: 'Gig Serif'; src: url(fonts/playfair-display-latin-900-normal.woff2) format('woff2'); font-weight: 900; font-display: swap; }
+@font-face { font-family: 'Gig Poster'; src: url(fonts/anton-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+.gig { background: none; border: 0; border-radius: 0; padding: 0; --label: var(--red-fill); --top: var(--panel2); --stub: var(--panel); --glow: var(--edge); --mark: rgba(243, 236, 232, .05); }
+.gig.LKF { --label: #C2231A; --top: radial-gradient(130% 110% at 88% 0, #D42A1F, #BB2018 48%, #8C130D), #C2231A; --stub: #3D0F0C; --glow: #FFD9D2; --mark: rgba(60, 6, 3, .3); }
+.gig.DISC { --label: #FF7A3D; --label-ink: #1A0B05; --top: radial-gradient(95% 75% at 50% 118%, rgba(255, 106, 40, .62), rgba(255, 106, 40, .16) 55%, transparent 78%), radial-gradient(90% 90% at 90% 0, #3A1A5A, transparent 70%), #0D0A12; --stub: #1C1220; --glow: #FF7A3D; --mark: rgba(122, 74, 176, .26); }
+.gig.EVENTS { --label: #E9DCF5; --label-ink: #2B1B3A; --top: radial-gradient(120% 110% at 88% 0, #5B3A7E, #3B2454 60%, #2A183D), #3B2454; --stub: #22172E; --glow: #E9DCF5; }
+.gig-head { position: relative; display: flex; flex-wrap: wrap; align-content: flex-end; gap: 6px; min-height: 70px; padding: 0 162px 10px 0; }
+.peek { position: absolute; right: 14px; top: 2px; width: 148px; height: 148px; } .peek .disc { display: block; width: 100%; height: 100%; }
+.disc .lbl { fill: var(--label, #D01C1C); } .disc .lbl-i { fill: var(--label-ink, #F3ECE8); stroke: none; } .disc .lbl-i path { stroke: var(--label-ink, #F3ECE8); fill: none; }
+.gig.live .peek .disc { animation: spin 1.8s linear infinite; } /* 33 and a third, near enough */
+.gig + .btn { position: relative; z-index: 1; } .tk { position: relative; border-radius: 16px; box-shadow: 0 8px 18px rgba(8, 3, 4, .45); } /* not filter: that redraws the lot on every frame while the bars bounce */
+.tk-top, .tk-stub { padding: 20px 22px; --n: #0000 9px, #000 9.6px; -webkit-mask: radial-gradient(circle at 0 var(--e), var(--n)) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% var(--e), var(--n)) 100% 0 / 51% 100% no-repeat; mask: radial-gradient(circle at 0 var(--e), var(--n)) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% var(--e), var(--n)) 100% 0 / 51% 100% no-repeat; }
+.tk-top { --e: 100%; position: relative; background: var(--top); border-radius: 16px 16px 0 0; --text: #fff; --muted: #FFDAD4; color: var(--text); }
+.tk-top::before { content: ''; position: absolute; inset: 8px; border: 1.5px solid var(--glow); border-radius: 10px; box-shadow: 0 0 9px -1px var(--glow), inset 0 0 9px -1px var(--glow); opacity: .75; pointer-events: none; }
+.tk-top[data-mark]::after { content: attr(data-mark); position: absolute; right: 20px; bottom: -30px; font: 900 132px/1 'Gig Serif', Georgia, serif; letter-spacing: -.03em; color: var(--mark); pointer-events: none; }
+.DISC .tk-top::after { font: 400 160px/1 'Gig Poster', 'Archivo', sans-serif; bottom: -26px; }
+.tk-top > * { position: relative; z-index: 1; } .tk-top .warn { color: #FFE3A8; } .tk-top a { color: inherit; }
+.gig .when { font-size: 54px; margin: 2px 0 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; line-height: 1; } .gig .when span { font-size: 25px; }
+.LKF .when { font-family: 'Gig Serif', Georgia, serif; font-stretch: 100%; letter-spacing: -.01em; font-variant-numeric: lining-nums; }
+.DISC .when { font-family: 'Gig Poster', 'Archivo', sans-serif; font-weight: 400; text-transform: uppercase; color: #FFD27A; letter-spacing: .01em; }
+.gig .time { font-size: 24px; font-weight: 800; margin: 0; } .gig .where { margin: 10px 0 0; font-size: 18px; } .gig .where .small { font-size: 15px; } .tk-body .warn { margin: 2px 0 0; }
+.tk-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: end; }
+.neon { writing-mode: vertical-rl; font: 400 27px/1 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif; letter-spacing: .1em; padding: 9px 6px 7px; border: 2px solid currentColor; border-radius: 9px; color: #FFE39C; text-shadow: 0 0 9px #FFD36B; box-shadow: 0 0 11px -1px #FFD36B, inset 0 0 9px -2px #FFD36B; margin-bottom: 4px; }
+.DISC .neon { color: #A9C3FF; text-shadow: 0 0 9px #7FA4FF; box-shadow: 0 0 11px -1px #7FA4FF, inset 0 0 9px -2px #7FA4FF; }
+.tk-stub { --e: 0; position: relative; overflow: hidden; background: var(--stub); border-radius: 0 0 16px 16px; --panel: transparent; --panel2: rgba(255, 255, 255, .08); --muted: #D9BDB8; --edge: rgba(255, 255, 255, .5); --line: rgba(255, 255, 255, .16); }
+.DISC .tk-stub, .EVENTS .tk-stub { --muted: #C9BBD0; }
+.tk-stub::before { content: ''; position: absolute; top: -1px; left: 18px; right: 18px; border-top: 2px dashed rgba(255, 255, 255, .38); }
+.tk-stub h3 { margin-top: 20px; } .tk-stub > p { margin: 0 0 10px; } .next .mine, .list .mine { margin-top: 14px; } .tk-stub > .mine:first-child { margin-top: 0; }
+.inked { display: block; width: 226px; max-width: 86%; margin: -6px 0 4px 6px; transform: rotate(-4.5deg); color: #FBF3EE; } .inked svg { display: block; width: 100%; height: auto; } .inked text { font: 900 35px 'Archivo', sans-serif; font-stretch: 75%; }
+.DISC .inked { color: #FFD27A; }
+.inked.down { animation: stamped .46s cubic-bezier(.3, 0, .2, 1) both; } .tk:has(.inked.down) { animation: thud .3s .17s ease-out; }
+@keyframes stamped { 0% { transform: translateY(-26px) rotate(-13deg) scale(2.1); opacity: 0; filter: blur(5px); } 38% { transform: rotate(-4.5deg) scale(.95); opacity: 1; filter: blur(0); } 60% { transform: rotate(-4.5deg) scale(1.015); } 100% { transform: rotate(-4.5deg); } }
+@keyframes thud { 0%, 100% { transform: none; } 30% { transform: translateY(4px) rotate(.25deg); } }
+.gig.enter .peek { animation: rise .7s var(--ease) both; } .gig.enter .neon { animation: flick .85s .15s linear both; }
+@keyframes rise { from { transform: translateY(64px); } }
+@keyframes flick { 0%, 9%, 16%, 34% { opacity: .22; } 10%, 15%, 35%, 52% { opacity: 1; } 53%, 58% { opacity: .5; } 59%, 100% { opacity: 1; } }
+/* yes, maybe, no: a crossfader. The buttons are still the buttons, the cap just shows where it's sitting */
+.fader { display: inline-grid; grid-template-columns: repeat(3, 1fr); position: relative; isolation: isolate; width: 180px; max-width: 100%; touch-action: pan-y; background: radial-gradient(circle at 50% 50%, #8E7A80 1.5px, transparent 2px) 0 calc(100% - 1px) / calc(100% / 3) 11px repeat-x, linear-gradient(#3C2F33, #3C2F33) 50% calc(100% - 5px) / 68% 2px no-repeat, #120C0E; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .55); }
+.fader button { min-width: 0; padding: 0 0 5px; transition: color .16s var(--d, 0ms); position: relative; z-index: 1; user-select: none; -webkit-user-select: none; } .fader.seg > :not(:first-child) { border-left: 0; }
+.fader.seg [aria-pressed="true"] { background: none; cursor: grab; } .fader.seg button:not([aria-pressed="true"]):hover { background: none; color: #fff; }
+.fader::before { content: ''; position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 2px; width: calc(100% / 3 - 4px); border-radius: 8px; background: linear-gradient(rgba(20, 12, 14, .75), rgba(20, 12, 14, .75)) 50% 100% / 2px 8px no-repeat, linear-gradient(rgba(20, 12, 14, .75), rgba(20, 12, 14, .75)) 50% 0 / 2px 5px no-repeat, linear-gradient(rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 32%, rgba(0, 0, 0, .16)), var(--cap, transparent); box-shadow: 0 2px 5px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 255, 255, .22); transform: translateX(calc(var(--at, 0) * (100% + 4px))); transition: transform .3s var(--ease) var(--d, 0ms), background-color .2s var(--d, 0ms), opacity .14s var(--d, 0ms); }
+.fader[data-at=""]::before { opacity: 0; } .fader[data-at="yes"] { --cap: var(--green); --at: 0; } .fader[data-at="maybe"] { --cap: var(--amber); --at: 1; } .fader[data-at="no"] { --cap: #9C888E; --at: 2; }
+.fader.drag, .fader.drag button { cursor: grabbing; } .fader.drag::before { transition: background-color .15s; }
+@media (max-width: 359px) { .lane .fader { width: 100%; } }
+/* the turntable: top of the Awards tab, and the front door */
+.tt { position: relative; aspect-ratio: 360 / 184; max-width: 480px; margin: 0 0 22px; border-radius: 16px; box-shadow: 0 10px 20px rgba(8, 3, 4, .5); } .tt svg { display: block; } .tt-top, .tt-arm { position: absolute; inset: 0; width: 100%; height: 100%; } .tt-arm { pointer-events: none; }
+.rec-in { position: absolute; left: 8.61%; top: 10.33%; width: 40.56%; aspect-ratio: 1; } .shine, .rec { position: absolute; inset: 0; border-radius: 50%; } .shine svg, .rec svg { width: 100%; height: 100%; } .rec-in.fresh { animation: dropon .5s var(--ease) both; } @keyframes dropon { from { transform: translateY(-22px) scale(1.09); opacity: 0; } }
+.rec { cursor: grab; touch-action: pan-y; } .rec:active { cursor: grabbing; }
+.tt-arm g { transform-box: view-box; transform-origin: 262px 44px; transition: transform 1s .1s cubic-bezier(.45, .05, .3, 1); } .tt.cued .tt-arm g { transform: rotate(54deg); }
+.tt-go { position: absolute; left: 52.5%; bottom: 8%; width: 48px; height: 44px; padding: 0; border: 1px solid #6B5A5F; border-radius: 8px; background: #D8CCC8; color: #1B1416; cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 0 #7d6b70; } .tt-go:active { transform: translateY(1px); box-shadow: none; } .tt-go svg { width: 24px; height: 24px; }
+.tt-go::after { content: ''; position: absolute; left: calc(100% + 9px); bottom: 7px; width: 8px; height: 8px; border-radius: 50%; background: #4A1A1A; } .tt.on .tt-go::after { background: #FF4A3D; box-shadow: 0 0 9px #FF4A3D; }
+.tt:not(.cued) .tt-go { animation: pressme 1.9s 1s ease-out 4; } @keyframes pressme { from { box-shadow: 0 2px 0 #7d6b70, 0 0 0 0 rgba(255, 181, 71, .75); } 70%, to { box-shadow: 0 2px 0 #7d6b70, 0 0 0 15px rgba(255, 181, 71, 0); } }
+.tt-knob { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .tt-knob g { transform: translateY(calc(var(--p, 0) * 38px)); } .tt-lock { fill: #23483A; } .tt.zero .tt-lock { fill: #3DDC97; }
+.tt-pitch { position: absolute; left: calc(92.2% - max(22px, 6.1%)); top: 26%; width: max(44px, 12.2%); height: 66%; cursor: grab; touch-action: none; border-radius: 8px; } .tt-pitch:active { cursor: grabbing; } .tt-pitch:focus-visible { outline-offset: -2px; }
+.tt-read { position: absolute; right: 15.5%; top: 58.7%; transform: translateY(-50%); font-size: 13px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--amber, #FFB547); pointer-events: none; }
+@media (min-width: 900px) { .doorway { display: grid; grid-template-columns: 480px minmax(0, 560px); gap: 72px; align-items: start; } .doorway > .tt { order: 2; max-width: none; margin: 8px 0 0; } }
+/* a month, fresh out of its sleeve */
+.drop-row { display: flex; align-items: center; gap: 18px; } .drop-row p { flex: 1; margin: 0; }
+.drop { position: relative; flex: none; width: 192px; height: 122px; --top: radial-gradient(120% 110% at 88% 0, #E0302A, #B91A1A 55%, #7E0F0F), #B91A1A; --glow: rgba(255, 255, 255, .55); --label: #D01C1C; }
+.drop.LKF { --top: radial-gradient(130% 110% at 88% 0, #D42A1F, #BB2018 48%, #8C130D), #C2231A; --glow: #FFD9D2; --label: #C2231A; } .drop.DISC { --top: radial-gradient(110% 80% at 50% 118%, rgba(255, 106, 40, .7), transparent 75%), radial-gradient(90% 90% at 90% 0, #3A1A5A, transparent 70%), #0D0A12; --glow: #FF7A3D; --label: #FF7A3D; --label-ink: #1A0B05; } .drop.EVENTS { --top: radial-gradient(120% 110% at 88% 0, #5B3A7E, #3B2454 60%, #2A183D), #3B2454; --glow: #E9DCF5; --label: #E9DCF5; --label-ink: #2B1B3A; }
+.sleeve { position: absolute; left: 0; top: 0; width: 122px; height: 122px; padding: 14px 12px; border-radius: 4px; background: var(--top); color: #fff; box-shadow: 3px 0 9px rgba(0, 0, 0, .55); display: flex; flex-direction: column; } .sleeve::after { content: ''; position: absolute; inset: 5px; border: 1px solid var(--glow); border-radius: 2px; opacity: .7; }
+.sleeve b { font: 800 24px/1.05 'Archivo', sans-serif; font-stretch: 75%; } .sleeve span { font-size: 14px; font-weight: 600; } .sleeve img { width: 74px; height: auto; margin-top: auto; filter: brightness(0) invert(1); } .DISC .sleeve b { color: #FFD27A; }
+.out { position: absolute; left: 76px; top: 4px; width: 114px; height: 114px; animation: outof 1s .12s var(--ease) both; } .out .disc { display: block; width: 100%; height: 100%; }
+@keyframes outof { from { transform: translateX(-70px) rotate(-250deg); } }
+/* the set counter and awards. The pictures are in awards.js, the painted ones in awards/ */
+.art { display: block; width: 100%; aspect-ratio: 1; height: auto; } .sleeve-art { border-radius: 4px; box-shadow: 0 5px 12px rgba(8, 3, 4, .45); } .disc-art { border-radius: 50%; box-shadow: 0 5px 12px rgba(8, 3, 4, .45); }
+.sleeve-art.off { filter: grayscale(1) brightness(.62) contrast(.85); } .disc-art.off { box-shadow: none; }
+.lbar { display: block; height: 8px; border-radius: 4px; overflow: hidden; background: var(--panel3); } .lbar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #AEB4BA, #fff); }
+.tally { display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 10px 14px 10px 10px; min-height: 68px; border-radius: var(--r2); background: var(--panel); border: 1px solid var(--line); text-decoration: none; } .tally > .art { width: 54px; flex: none; } .tally > .grow { flex: 1; min-width: 0; } .tally b { display: block; font-size: 18px; line-height: 1.2; } .tally .small { display: block; } .tally .lbar { height: 5px; margin-top: 7px; } .tally .ico { color: var(--muted); }
+.crate-top { margin-bottom: 20px; } .deck-in { max-width: 480px; } .crate-top .tt { margin: 0; } .crate-top .on-deck { margin: 12px 0 20px; } @media (min-width: 760px) { .crate-top { display: flex; align-items: center; gap: 36px; } .deck-in { flex: 0 0 440px; } .crate-top .on-deck { margin-bottom: 0; } .crate-top > .grow { flex: 1; min-width: 0; max-width: 400px; } } .crate-top .big { font-size: 21px; font-weight: 700; margin: 2px 0 10px; } .crate-top .grow .muted { margin: 7px 0 0; }
+.crate { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 20px 14px; } @media (min-width: 760px) { main > .block > .crate { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 24px 20px; } }
+.aw { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; border-radius: 6px; } .aw .art { transition: transform .22s var(--ease); } .aw:active .art { transform: scale(.96); }
+.crate b { display: block; margin-top: 9px; font-size: 15px; line-height: 1.2; } .crate .aw > span, .crate.all li > span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.3; color: var(--muted); }
+.aw-big { width: min(230px, 58vw); margin: 6px auto 18px; } .aw-mid { text-align: center; margin-inline: auto; } .aw-far { max-width: 330px; margin: 14px auto 0; text-align: center; } .aw-far p { margin-inline: auto; }
+.steps { list-style: none; margin: 18px auto 0; padding: 0; max-width: 400px; } .steps li { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); color: var(--muted); } .steps .got { color: var(--text); } .steps .got .ico { color: var(--green); }
+.soon .row { flex-wrap: nowrap; padding-block: 9px; gap: 13px; } .soon .art { width: 46px; flex: none; box-shadow: none; } .soon .grow { flex: 1 1 0; } .soon .btn { flex: none; }
+.make-top { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 16px; align-items: start; } .make-top #pic { padding-top: 26px; } .given { width: 92px; flex: none; }
+.pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 8px; max-width: 560px; } .pics button { padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; aspect-ratio: 1; min-height: var(--tap); } .pics .art { box-shadow: inset 0 0 0 1px var(--edge); } .pics [aria-pressed="true"] { outline: 3px solid var(--text); outline-offset: 2px; }
+.cols button { background: var(--c); border: 1px solid var(--edge); border-radius: 50%; } .bday .in { width: auto; margin: 0; min-width: 96px; }
+@media (max-width: 340px) { .crate { grid-template-columns: repeat(2, minmax(0, 1fr)); } .make-top { grid-template-columns: 78px minmax(0, 1fr); } }
+/* achievement unlocked */
+.win { text-align: center; padding: 14px 0 4px; } .win p { margin-inline: auto; } .win-name { font-size: 44px; font-weight: 900; font-stretch: 62%; font-variation-settings: 'wdth' 62; line-height: 1; margin: 26px 0 4px; text-wrap: balance; } .win .muted { font-size: 18px; } .win + .acts { margin-top: 22px; }
+.win-art { position: relative; width: min(250px, 62vw); margin: 0 auto; } .win-art .art { position: relative; animation: won .8s .06s var(--ease) both; } .win-art .disc-art { animation-name: wonspin; animation-duration: 1.1s; }
+.win-bits { position: absolute; inset: 0; } .win-bits i { position: absolute; left: 50%; top: 50%; width: 8px; height: 15px; margin: -7px -4px; border-radius: 2px; background: var(--amber); opacity: 0; --a: calc(var(--k) * 22.5deg); animation: bits 1.15s .3s cubic-bezier(.12, .7, .3, 1) both; } .win-bits i:nth-child(3n) { background: var(--red); --far: 1.18; } .win-bits i:nth-child(3n+1) { background: #F3ECE8; --far: .92; } .win-bits i:nth-child(4n) { width: 10px; height: 10px; border-radius: 50%; }
+@keyframes won { from { transform: translateY(46px) scale(.6) rotate(-7deg); opacity: 0; } } @keyframes wonspin { from { transform: scale(.55) rotate(-300deg); opacity: 0; } }
+@keyframes bits { 0% { transform: rotate(var(--a)) translateY(-40px) rotate(0); opacity: 0; } 18% { opacity: 1; } 65% { opacity: 1; } 100% { transform: rotate(var(--a)) translateY(calc(-190px * var(--far, 1.05))) rotate(220deg); opacity: 0; } }
+/* somebody's playing */
+.eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; flex: none; color: var(--green); vertical-align: -1px; margin-left: 5px; } .pill .eq { color: inherit; margin: 0 1px 0 0; }
+.eq b { width: 3px; height: 100%; border-radius: 1px; background: currentColor; transform-origin: 50% 100%; transform: scaleY(.5); animation: eq 1.1s ease-in-out infinite; } .eq b:nth-child(2) { animation-duration: .83s; animation-delay: -.4s; } .eq b:nth-child(3) { animation-duration: 1.27s; animation-delay: -.7s; } .eq b:nth-child(4) { animation-duration: .94s; animation-delay: -.2s; }
+@keyframes eq { 0%, 100% { transform: scaleY(.3); } 22% { transform: scaleY(.95); } 41% { transform: scaleY(.45); } 63% { transform: scaleY(1); } 82% { transform: scaleY(.6); } }
 .lineup { list-style: none; margin: 12px 0 0; padding: 0; } .lineup li { display: flex; gap: 12px; padding: 5px 0; color: var(--muted); } .lineup li span:first-child { min-width: 118px; font-variant-numeric: tabular-nums; } .lineup .you { color: var(--text); font-weight: 700; }
 .ask { display: flex; gap: 8px 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 9px 0; border-top: 1px solid var(--line); }
 .lane-name + .ask { border-top: 0; padding-top: 6px; } .ask:last-child { padding-bottom: 0; }
@@ -319,9 +409,9 @@ body.locked .toasts { bottom: auto; top: max(12px, env(safe-area-inset-top)); }
 .guide { display: block; width: calc(100% + 32px); max-width: none; height: auto; margin: 4px -16px 16px; background: #1B1416; }
 .promo-shot { display: block; width: auto; max-width: 100%; max-height: 52dvh; margin: 14px auto 0; border-radius: 8px; }
 /* A small phone at double text size: stack instead of squeezing words letter by letter, and give the screen back. */
-@media (max-width: 260px) { .lineup li, .ask, .sendbar { flex-wrap: wrap; } .lineup li span:first-child, .sendbar .count { min-width: 0; flex: 1 1 100%; } .sendbar { position: static; } h1, h2, h3, .who, .btn { overflow-wrap: break-word; word-break: normal; } }
+@media (max-width: 260px) { .lineup li, .ask, .sendbar { flex-wrap: wrap; } .lineup li span:first-child, .sendbar .count { min-width: 0; flex: 1 1 100%; } .sendbar { position: static; } .peek, .neon { display: none; } .gig-head { min-height: 0; padding-right: 0; } .tk-body { grid-template-columns: minmax(0, 1fr); } .gig .when { font-size: 38px; } h1, h2, h3, .who, .btn { overflow-wrap: break-word; word-break: normal; } }
 @media (max-width: 560px) { .mine > .btn, .chips > .card { flex: 1 1 100%; } .chips > .card { flex: 1 1 auto; } }
-@media (prefers-reduced-motion: reduce) { .deck .disc, .deck .arm { animation: none; } .sheet, .toast { animation: fade .12s linear; } details > summary::after, .btn, button.set { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .win-art .art { animation: none; } .win-bits { display: none; } .aw .art { transition: none; } .tt:not(.cued) .tt-go, .rec-in.fresh, .deck .disc, .deck .arm, .gig.live .peek .disc, .gig.enter .peek, .gig.enter .neon, .eq b, .tk:has(.inked.down), .out { animation: none; } .fader::before, .fader button, .tt-arm g { transition: none; } .eq b:nth-child(2) { transform: scaleY(.95); } .eq b:nth-child(4) { transform: scaleY(.75); } .sheet, .toast, .inked.down { animation: fade .12s linear; } details > summary::after, .btn, button.set { transition: none; } }
 @keyframes fade { from { opacity: 0; } }
 @media print { .preview, .top, .btn, .menu, .toasts { display: none !important; } }
 </style>
@@ -1092,9 +1182,45 @@ var RL = (function () {
     return hit ? { start: hit.start, end: hit.end } : { start: start || '', end: '' };
   }
   var TOOK_OVER = ['dropped', 'no-show', 'left early', 'approved swap', 'cover arranged'];
+  /** The change log's lines where somebody took over a set that was somebody else's. */
+  function stepIns(log) {
+    var need = {}, out = [];
+    (log || []).forEach(function (l) {
+      var hand = TOOK_OVER.indexOf(norm(l.reason)) >= 0;
+      if (l.fromId && !l.toId) { need[l.shiftId] = hand ? l.fromId : ''; return; }
+      if (l.toId && l.toId !== l.fromId) { if (l.fromId ? hand : need[l.shiftId] && need[l.shiftId] !== l.toId) out.push(l); need[l.shiftId] = ''; }
+    });
+    return out;
+  }
+  /**
+   * What the set counter and the awards are worked out from: each person's published sets since d.from (a month), and how
+   * their availability came in. Plain facts, nothing counted: the website does that (source/awards.js), so a new award
+   * never needs new code in the sheet. ids = only these people.
+   *   sets  { d night, v venue, h hours, z when it ends, dj, o first of the night, c last of the night, q confirmed within a day, f stepped in }
+   *   sent  { m month, ok sent on time, d the day it was due }
+   */
+  function tapes(d, nowMin, ids) {
+    var out = {}, from = d.from + '-01', nights = {}, subbed = {}, months = [], last = recentMonths(isoFromDayNum(Math.floor(nowMin / DAY)), 2)[1];
+    (d.people || []).forEach(function (p) { if (!ids || ids.indexOf(p.id) >= 0) out[p.id] = { sets: [], sent: [] }; }); if (!d.from) return out;
+    var live = (d.shifts || []).filter(function (s) { return s.published && norm(s.status) !== 'cancelled' && s.date >= from; }), place = function (s) { return [s.date, s.venue, s.eventId || '', s.room || ''].join('|'); };
+    live.forEach(function (s) { if (roleGroup(s.role) === 'DJ') (nights[place(s)] = nights[place(s)] || []).push(window_(s)[0]); });
+    stepIns(d.log).forEach(function (l) { subbed[l.shiftId] = l.toId; });
+    live.forEach(function (s) {
+      var t = out[s.personId]; if (!t) return;
+      var w = window_(s), dj = roleGroup(s.role) === 'DJ', n = dj ? nights[place(s)] : [], said = stampMin(s.confirmedAt), up = stampMin(s.published), x = { d: s.date, v: s.venue, h: s.actualEnd ? hours({ date: s.date, start: s.start, end: s.actualEnd }) : hours(s), z: w[1] };
+      if (dj) x.dj = 1; if (n.length > 1 && w[0] === Math.min.apply(null, n)) x.o = 1; if (n.length > 1 && w[0] === Math.max.apply(null, n)) x.c = 1;
+      if (said != null && up != null && said >= up && said - up <= DAY) x.q = 1; if (subbed[s.id] === s.personId) x.f = 1;
+      t.sets.push(x);
+    });
+    Object.keys(out).forEach(function (id) { out[id].sets.sort(function (a, b) { return a.z - b.z; }); });
+    for (var m = d.from; m <= last; m = isoFromDayNum(dayNum(m + '-28') + 7).slice(0, 7)) months.push(m);
+    var sent = punctuality((d.people || []).filter(function (p) { return out[p.id]; }), d.avail, months, d.deadlineDay, nowMin, expectedFor(d.access, d.venues, d.deadlineDay));
+    Object.keys(sent).forEach(function (id) { months.forEach(function (m) { var r = sent[id].months[m]; if (r && r.status !== 'waiting') out[id].sent.push({ m: m, ok: r.status === 'on time' ? 1 : 0, d: availDeadline(m, d.deadlineDay).date }); }); });
+    return out;
+  }
   /** d = the roster's tables, plus owner, deadlineDay and from (the first month people were asked on this system). */
   function stats(d, months, nowMin) {
-    var c = counter(), want = {}, said = {}, sets = indexBy(d.shifts, 'id'), gone = {}, need = {};
+    var c = counter(), want = {}, said = {}, sets = indexBy(d.shifts, 'id'), gone = {};
     months.forEach(function (m) { want[m] = 1; });
     var live = {}; (d.venues || []).forEach(function (v) { if (norm(v.active) !== 'no' && v.code !== 'EVENTS') live[v.code] = 1; });
     (d.avail || []).forEach(function (a) { if (want[String(a.date).slice(0, 7)] && !a.eventId && a.venue !== 'EVENTS') { var k = a.personId + '|' + a.date; (said[k] = said[k] || []).push(a); } });
@@ -1122,18 +1248,17 @@ var RL = (function () {
     var out = function (pid, s, at) { var k = pid + '|' + s.id, m = String(s.date).slice(0, 7); if (gone[k] || !want[m]) return; gone[k] = 1; c.add(m, pid, 'cover', { venue: s.venue, asked: 1, no: +(at != null && !isNaN(at) && window_(s)[0] - at < 3 * DAY) }); };
     (d.requests || []).forEach(function (r) { if (sets[r.shiftId] && norm(r.status) !== 'taken back') out(r.fromId, sets[r.shiftId], stampMin(r.createdAt)); });
     (d.log || []).forEach(function (l) {
-      var why = norm(l.reason), s = sets[l.shiftId], m = String(l.date).slice(0, 7), hand = TOOK_OVER.indexOf(why) >= 0; if (!s || !want[m]) return;
+      var why = norm(l.reason), s = sets[l.shiftId], m = String(l.date).slice(0, 7); if (!s || !want[m]) return;
       if (l.faultPersonId && why === 'dropped') out(l.faultPersonId, s, l.at === '' || l.at == null ? null : +l.at);
       if (l.faultPersonId && why === 'no-show') c.add(m, l.faultPersonId, 'noshow', { venue: l.venue, asked: 1 });
       if (l.faultPersonId && why === 'late') c.add(m, l.faultPersonId, 'late', { venue: l.venue, asked: 1 });
-      if (l.fromId && !l.toId) { need[l.shiftId] = hand ? l.fromId : ''; return; }
-      if (l.toId && l.toId !== l.fromId) { if (l.fromId ? hand : need[l.shiftId] && need[l.shiftId] !== l.toId) c.add(m, l.toId, 'step', { venue: l.venue, asked: 1 }); need[l.shiftId] = ''; }
     });
+    stepIns(d.log).forEach(function (l) { var m = String(l.date).slice(0, 7); if (sets[l.shiftId] && want[m]) c.add(m, l.toId, 'step', { venue: l.venue, asked: 1 }); });
     return c.rows;
   }
 
   return {
-    stats: stats, counter: counter, usualTime: usualTime,
+    stats: stats, counter: counter, usualTime: usualTime, tapes: tapes,
     askDays: askDays, askNow: askNow, askWho: askWho, askMail: askMail,
     norm: norm, sameMail: sameMail, roleGroup: roleGroup, splitList: splitList, toMin: toMin, fmtMin: fmtMin, prettyTime: prettyTime,
     dayNum: dayNum, isoFromDayNum: isoFromDayNum, weekday: weekday, prettyDate: prettyDate,
@@ -1146,6 +1271,414 @@ var RL = (function () {
 })();
 
 if (typeof module !== 'undefined') module.exports = RL;
+</script>
+<script>
+/*
+ * REDLINE Roster: the set counter and the awards.
+ *
+ * Lives in the website only. The roster sends plain facts (RL.tapes in rl.js: which sets were played, nothing counted)
+ * and this works out what they add up to. So to add an award: add a line to FAMILIES and its picture to ART, rebuild the
+ * site, done. The sheet's code doesn't change. A painted picture is optional: awards/cut.py makes them, PAINTED lists them.
+ *
+ * Rules:
+ *  - Once somebody has an award it's theirs. Never delete a line from LEVELS or FAMILIES or change its id: set
+ *    `over: true` instead, and it stops being handed out but stays with whoever has it.
+ *  - Nobody sees anybody else's. No leaderboard, no ranking.
+ *  - DJs only see the ones they could get at the places they play.
+ */
+var AW = (function () {
+  var DAY = 1440, two = function (n) { return (n < 10 ? '0' : '') + n; };
+
+  // ---------------------------------------------------------------- the list
+  /** Sets played, and the record that goes with it. After the last one there's a new record every 250. */
+  var LEVELS = [[1, 'Needle Drop', 'black'], [5, 'Warm-Up Act', 'smoke'], [10, 'Crate Digger', 'red'], [25, 'Floor Filler', 'bronze'], [50, 'Resident', 'silver'], [100, 'Headliner', 'gold'],
+    [200, 'Living Legend', 'platinum'], [365, 'Hall of Fame', 'holo'], [500, 'Vinyl Royalty', 'royal'], [750, 'Untouchable', 'ember'], [1000, 'The Thousand Club', 'double']];
+  var MORE = 250, MOREVINYL = ['teal', 'violet', 'copper', 'rose', 'lime'];
+  var EDGE = ['Bronze', 'Silver', 'Gold', 'Platinum'];
+  /** Lunar New Year, and whose year it is. */
+  var LUNAR = { 2027: ['02-06', 'Goat', '羊'], 2028: ['01-26', 'Monkey', '猴'], 2029: ['02-13', 'Rooster', '鸡'], 2030: ['02-03', 'Dog', '狗'], 2031: ['01-23', 'Pig', '猪'], 2032: ['02-11', 'Rat', '鼠'], 2033: ['01-31', 'Ox', '牛'], 2034: ['02-19', 'Tiger', '虎'] };
+  var YEARS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+
+  var iso = function (n) { return RL.isoFromDayNum(n); }, num = function (d) { return RL.dayNum(d); }, plus = function (d, n) { return iso(num(d) + n); };
+  /** The Thursday to Sunday closest to a date. */
+  function weekend(d) { var n = num(d), wd = new Date(n * 864e5).getUTCDay(), sat = n + ((6 - wd + 3) % 7) - 3; return [iso(sat - 2), iso(sat + 1)]; }
+  var within = function (w) { return function (s) { return s.d >= w[0] && s.d <= w[1]; }; };
+  /** Running totals: [{ d, v }], v being where they were up to on that night. */
+  var tally = function (dates) { return dates.map(function (d, i) { return { d: d, v: i + 1 }; }); };
+  var setsWith = function (test) { return function (x) { return tally(x.sets.filter(test).map(function (s) { return s.d; })); }; };
+  /** Nights with a list of what they played on each. */
+  function nightsOf(x) { var by = {}, l = []; x.sets.forEach(function (s) { if (!by[s.d]) l.push(by[s.d] = { d: s.d, sets: [] }); by[s.d].sets.push(s); }); return l; }
+  var nightsWith = function (test) { return function (x) { return tally(nightsOf(x).filter(test).map(function (n) { return n.d; })); }; };
+  var has = function (n, v) { return n.sets.some(function (s) { return s.v === v; }); };
+  var comma = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+  var many = function (n, one, more) { return comma(n) + ' ' + (n === 1 ? one : more || one + 's'); };
+
+  /**
+   * Two kinds:
+   *  steps    a sleeve that levels up: bronze, silver, gold as `feed` gets to each number
+   *  editions one of its own each time ("Countdown 2027"). list(x) gives { key, name, how, from, to, need, sets } with the
+   *           nights that count; it's shown from `early` days before it starts until it's over, then only if they got it
+   * show(x)  who sees it before they have it. x.at = the venues they play, x.busy = somewhere with more than one set a
+   *          night, x.days = the weekdays they could play, x.events = they get asked to special events.
+   */
+  var FAMILIES = [
+    { id: 'open', name: 'Doors Open', steps: [10, 25, 50], unit: 'opening set', how: function (n) { return 'Play the first set of the night ' + times(n) + '.'; }, show: function (x) { return x.busy; }, feed: setsWith(function (s) { return s.o; }) },
+    { id: 'close', name: 'Last One Standing', steps: [10, 25, 50], unit: 'closing set', how: function (n) { return 'Play the last set of the night ' + times(n) + '.'; }, show: function (x) { return x.busy; }, feed: setsWith(function (s) { return s.c; }) },
+    { id: 'hk', name: 'Hong Kong Nights', steps: [25, 50, 100], unit: 'LKF set', how: function (n) { return 'Play ' + n + ' sets at LKF.'; }, show: function (x) { return x.at.LKF; }, feed: setsWith(function (s) { return s.v === 'LKF'; }) },
+    { id: 'well', name: 'Well Done', steps: [10, 25, 50], unit: 'Discovery set', how: function (n) { return 'Play ' + n + ' sets at Discovery.'; }, show: function (x) { return x.at.DISC; }, feed: setsWith(function (s) { return s.v === 'DISC'; }) },
+    { id: 'dash', name: 'Dash Across Town', steps: [1, 5, 15], unit: 'dash', units: 'dashes', how: function (n) { return 'Play Discovery and LKF on the same night' + (n > 1 ? ', ' + times(n) : '') + '.'; }, show: function (x) { return x.at.LKF && x.at.DISC; }, feed: nightsWith(function (n) { return has(n, 'LKF') && has(n, 'DISC'); }) },
+    { id: 'triple', name: 'Triple Threat', steps: [1, 5, 15], unit: 'big week', how: function (n) { return 'Play Thursday, Friday and Saturday in the same week' + (n > 1 ? ', ' + times(n) : '') + '.'; }, show: function (x) { return x.days.Thursday && x.days.Friday && x.days.Saturday; },
+      feed: function (x) { var wk = {}, l = []; nightsOf(x).forEach(function (n) { var wd = RL.weekday(n.d), k = num(n.d) - (new Date(num(n.d) * 864e5).getUTCDay() + 6) % 7, w = wk[k] = wk[k] || {}; if (['Thursday', 'Friday', 'Saturday'].indexOf(wd) < 0) return; w[wd] = 1; if (Object.keys(w).length === 3 && !w.done) { w.done = 1; l.push(n.d); } }); return tally(l); } },
+    { id: 'double', name: 'Double Header', steps: [1, 10, 30], unit: 'double', how: function (n) { return 'Play two sets in one night' + (n > 1 ? ', ' + times(n) : '') + '.'; }, show: function (x) { return x.busy; }, feed: nightsWith(function (n) { return n.sets.length > 1; }) },
+    { id: 'sub', name: 'Super Sub', steps: [1, 5, 10], unit: 'cover', how: function (n) { return 'Step in and cover someone’s set' + (n > 1 ? ', ' + times(n) : '') + '.'; }, feed: setsWith(function (s) { return s.f; }) },
+    { id: 'main', name: 'Main Stage', steps: [1, 5, 10], unit: 'special event', how: function (n) { return n > 1 ? 'Play ' + n + ' sets at special events.' : 'Play a special event.'; }, show: function (x) { return x.events; }, feed: setsWith(function (s) { return s.v === 'EVENTS'; }) },
+    { id: 'dot', name: 'On the Dot', steps: [3, 6, 12], unit: 'month in a row', units: 'months in a row', how: function (n) { return 'Send your availability on time ' + n + ' months in a row.'; }, feed: function (x) { var run = 0; return x.sent.map(function (r) { run = r.ok ? run + 1 : 0; return { d: r.d < x.today ? r.d : x.today, v: run }; }); } },
+    { id: 'fast', name: 'Fast Fingers', steps: [10, 25, 50], unit: 'quick yes', units: 'quick yeses', how: function (n) { return 'Confirm ' + n + ' sets within a day of them going up. They count once you’ve played them.'; }, feed: setsWith(function (s) { return s.q; }) },
+    { id: 'haul', name: 'Long Haul', steps: [100, 250, 500], unit: 'hour', how: function (n) { return 'Spend ' + n + ' hours behind the decks.'; }, feed: function (x) { var t = 0; return x.sets.map(function (s) { t += s.h || 0; return { d: s.d, v: Math.round(t * 100) / 100 }; }); } },
+    { id: 'back', name: 'The Comeback', steps: [1], unit: 'comeback', how: function () { return 'Come back and play after three months off.'; }, feed: function (x) { var l = nightsOf(x); return tally(l.filter(function (n, i) { return i && num(n.d) - num(l[i - 1].d) >= 90; }).map(function (n) { return n.d; })); } },
+
+    { id: 'deep', art: 'deep', list: function (x) {
+      if (!x.sets.length) return [{ key: 1, name: deepName(1), how: 'Play a set a year or more after your first one.', tile: 'A year in', always: true, sets: [] }];
+      var a = x.sets[0].d, out = [], y = function (n) { return +a.slice(0, 4) + n + a.slice(4); }; for (var n = 1; n < 60; n++) { var hit = x.sets.filter(function (s) { return s.d >= y(n); }); out.push({ key: n, name: deepName(n), how: 'Play a set ' + (n === 1 ? 'a year' : many(n, 'year')) + ' or more after your first one. Yours was ' + pretty(a) + '.', tile: 'From ' + pretty(y(n)), always: true, sets: hit }); if (!hit.length) break; }
+      return out; }, title: function (k) { return deepName(+k); } },
+    { id: 'nye', art: 'nye', list: yearly(function (y) { return { name: 'Countdown ' + y, how: 'Play New Year’s Eve ' + y + '.', from: y + '-12-31', to: y + '-12-31', early: 365 }; }), title: function (k) { return 'Countdown ' + k; } },
+
+    // Around for a little while, then gone
+    { id: 'lunar', art: 'lunar', drop: true, show: function (x) { return x.at.LKF; }, list: yearly(function (y) { var l = LUNAR[y]; if (!l) return null; var w = weekend(y + '-' + l[0]); return { name: 'Year of the ' + l[1], how: 'Play LKF over Lunar New Year.', from: w[0], to: w[1], at: 'LKF' }; }), title: function (k) { return 'Year of the ' + (LUNAR[k] || [0, 'Dragon'])[1]; } },
+    { id: 'final', art: 'final', drop: true, list: yearly(function (y, x) { var f = RL.vicHolidays(y, x.holidays).filter(function (h) { return /AFL/.test(h.name); })[0], w = weekend(plus(f.date, 1)); return { name: 'Grand Final Weekend ' + y, how: 'Play any night of Grand Final weekend.', from: w[0], to: w[1] }; }), title: function (k) { return 'Grand Final Weekend ' + k; } },
+    { id: 'fright', art: 'fright', drop: true, list: yearly(function (y) { var w = weekend(y + '-10-31'); return { name: 'Fright Night ' + y, how: 'Play any night of Halloween weekend.', from: w[0], to: w[1] }; }), title: function (k) { return 'Fright Night ' + k; } },
+    { id: 'summer', art: 'summer', drop: true, list: yearly(function (y, x) { var to = plus((y + 1) + '-03-01', -1); return x.from > y + '-12-01' ? null : { name: summerName(y), how: 'Play 10 sets between December and the end of February.', from: y + '-12-01', to: to, need: 10 }; }), title: function (k) { return summerName(+k); } },
+
+    { id: 'bday', art: 'bday', secret: true, list: yearly(function (y, x) { var b = birthday(x.birthday); if (!b) return null; var w = weekend(y + '-' + (b === '02-29' && new Date(Date.UTC(y, 1, 29)).getUTCMonth() !== 1 ? '02-28' : b)); return { name: 'Birthday Set ' + y, how: 'Played the weekend of your birthday 🎂', from: w[0], to: w[1] }; }), title: function (k) { return 'Birthday Set ' + k; } }
+  ];
+  function times(n) { return n === 1 ? 'once' : n + ' times'; }
+  function deepName(n) { return (YEARS[n] || n) + (n === 1 ? ' Year Deep' : ' Years Deep'); }
+  function summerName(y) { return 'Summer Residency ' + two(y % 100) + '/' + two((y + 1) % 100); }
+  function pretty(d) { return RL.prettyDate(d).slice(4) + ' ' + d.slice(0, 4); }
+  /** One a year, from the year they start counting to next year. */
+  function yearly(make) { return function (x) { var out = []; for (var y = +x.from.slice(0, 4) - 1; y <= +x.today.slice(0, 4) + 1; y++) { var e = make(y, x); if (!e || e.to < x.from) continue; e.key = y; e.sets = x.sets.filter(within([e.from, e.to])).filter(function (s) { return !e.at || s.v === e.at; }); out.push(e); } return out; }; }
+  /** "03-14", or '' if it isn't a day of the year. */
+  function birthday(v) { var m = String(v || '').match(/^(\d\d)-(\d\d)$/); return m && new Date(Date.UTC(2028, m[1] - 1, +m[2])).toISOString().slice(5, 10) === m[0] ? m[0] : ''; }
+
+  // ---------------------------------------------------------------- working it out
+  function levelAt(i) {
+    if (i < LEVELS.length) return { n: LEVELS[i][0], name: LEVELS[i][1], vinyl: LEVELS[i][2] };
+    var k = i - LEVELS.length + 1, n = LEVELS[LEVELS.length - 1][0] + k * MORE; return { n: n, name: 'The ' + comma(n) + ' Club', vinyl: MOREVINYL[(k - 1) % MOREVINYL.length] };
+  }
+  /** What a person could go for: the venues they play, and what those venues run. slots = the usual week, for what they do there. */
+  function reach(codes, slots, events) {
+    var x = { at: {}, days: {}, busy: false, events: !!events }, per = {}; codes.forEach(function (c) { x.at[c] = 1; });
+    (slots || []).forEach(function (s) { if (!x.at[s.venue] || RL.norm(s.active) === 'no') return; x.days[s.weekday] = 1; if (RL.roleGroup(s.role) !== 'DJ') return; var k = s.venue + s.weekday; if ((per[k] = (per[k] || 0) + 1) > 1) x.busy = true; }); return x;
+  }
+  /**
+   * tape { sets, sent } from the roster; o { now, from 'YYYY-MM', reach, venues [{ code, name }], birthday, holidays, kept [rows of the Awards tab] }.
+   * Gives back everything a page needs: how many sets, the levels, the sleeves, what's new.
+   */
+  function count(tape, o) {
+    var x = Object.assign({}, o.reach || reach([], [])), today = RL.nightOf(o.now), kept = o.kept || [], had = {}, out = { items: [], levels: [], made: [] };
+    x.sets = (tape && tape.sets || []).filter(function (s) { return s.z <= o.now; }).sort(function (a, b) { return a.z - b.z; }); x.sent = tape && tape.sent || []; x.from = o.from + '-01'; x.today = today; x.birthday = o.birthday; x.holidays = o.holidays || {};
+    if (x.sets.some(function (s) { return s.v === 'EVENTS'; })) x.events = true;
+    kept.forEach(function (r) { if (r.award !== 'made') had[r.award] = r; });
+    var N = x.sets.length, got = function (id, night) { return had[id] && had[id].night || night || ''; };
+    out.count = N; out.first = N ? x.sets[0].d : ''; out.from = x.from; out.hours = x.sets.reduce(function (t, s) { return t + (s.h || 0); }, 0);
+
+    for (var i = 0; ; i++) {
+      var L = levelAt(i), id = 'L' + L.n, on = N >= L.n || !!had[id];
+      if (!on && !out.next) out.next = L; if (!on && i >= 8 && L !== out.next) break; // the first eight are always on show, the rest turn up when they're next
+      out.levels.push({ id: id, kind: 'level', name: L.name, n: L.n, vinyl: L.vinyl, on: on, night: on ? got(id, x.sets[L.n - 1] && x.sets[L.n - 1].d) : '', value: Math.min(N, L.n), goal: L.n, unit: 'set', how: L.n === 1 ? 'Play your first set.' : 'Play ' + comma(L.n) + ' sets.' });
+      if (on) out.level = L;
+    }
+    out.next.togo = out.next.n - N;
+
+    // a venue of its own gets a sleeve of its own, without anybody having to draw one
+    var extra = (o.venues || []).filter(function (v) { return ['LKF', 'DISC', 'EVENTS'].indexOf(v.code) < 0; }).map(function (v) { return { id: 'at-' + v.code.toLowerCase(), art: 'venue', word: v.name, name: v.name + ' Regular', steps: [10, 25, 50], unit: v.name + ' set', how: function (n) { return 'Play ' + n + ' sets at ' + v.name + '.'; }, show: function (y) { return y.at[v.code]; }, feed: setsWith(function (s) { return s.v === v.code; }) }; });
+    FAMILIES.concat(extra).forEach(function (f) {
+      var show = !f.over && (!f.show || f.show(x));
+      if (f.steps) {
+        var feed = f.feed(x), tier = 0, night = '', dates = f.steps.map(function (n, k) { var hit = feed.filter(function (e) { return e.v >= n; })[0], id = f.id + ':' + (k + 1), on = !!hit || !!had[id]; if (on) { tier = k + 1; night = got(id, hit && hit.d); } return on ? got(id, hit && hit.d) : ''; });
+        if (!show && !tier) return;
+        var val = feed.length ? feed[feed.length - 1].v : 0, goal = f.steps[tier];
+        out.items.push({ id: f.id + ':' + (tier || 1), kind: 'sleeve', art: f.art || f.id, word: f.word, name: f.name, on: tier > 0, tier: tier, edge: tier && f.steps.length > 1 ? EDGE[tier - 1] : '', night: night, steps: f.steps, dates: dates, value: val, goal: goal, unit: f.unit, units: f.units, how: f.how(goal || f.steps[tier - 1]) });
+      } else {
+        var seen = {}, list = f.list(x); list.forEach(function (e) {
+          var id = f.id + '-' + e.key, need = e.need || 1, on = e.sets.length >= need || !!had[id]; seen[id] = 1;
+          var open = show && !f.secret && (e.always || (today <= e.to && num(e.from) - num(today) <= (e.early || 35))); if (!on && !open) return;
+          out.items.push({ id: id, kind: f.drop ? 'drop' : f.secret ? 'secret' : 'sleeve', art: f.art, word: e.key, name: e.name, on: on, tier: 0, edge: '', night: on ? got(id, e.sets[need - 1] && e.sets[need - 1].d) : '', until: f.drop && !on ? e.to : '', starts: e.from || '', value: Math.min(e.sets.length, need), goal: need, unit: 'set', how: e.how, tile: e.tile });
+        });
+        Object.keys(had).forEach(function (id) { if (!seen[id] && id.indexOf(f.id + '-') === 0) out.items.push({ id: id, kind: f.drop ? 'drop' : f.secret ? 'secret' : 'sleeve', art: f.art, word: id.slice(f.id.length + 1), name: f.title(id.slice(f.id.length + 1)), on: true, tier: 0, edge: '', night: had[id].night, how: '' }); }); // theirs for good, whatever the roster says now
+      }
+    });
+    if (!out.items.some(function (a) { return a.kind === 'secret'; })) out.items.push({ id: 'secret', kind: 'white', name: 'White label', on: false, how: 'It’s a secret 🤫 Make sure your profile’s filled in, that’s all we’re saying.' });
+    out.made = kept.filter(function (r) { return r.award === 'made'; }).map(function (r) { return { id: r.id, kind: 'made', art: r.art, colour: r.colour, name: r.name, how: r.line, on: true, night: r.night, seen: r.seen }; });
+
+    var all = out.levels.concat(out.items).filter(function (a) { return a.on; }).concat(out.made); out.got = all.length;
+    var isNew = function (id) { return !(had[id] && had[id].seen); }, fresh = [];
+    var L1 = out.levels.filter(function (a) { return a.on && isNew(a.id); }); if (L1.length) fresh.push(Object.assign({}, L1[L1.length - 1], { ids: L1.map(function (a) { return a.id; }), nights: L1.map(function (a) { return a.night; }) })); // jumped a few at once? Just the big one
+    out.items.forEach(function (a) { if (!a.on) return; var ids = a.steps ? a.dates.map(function (d, k) { return a.id.split(':')[0] + ':' + (k + 1); }).slice(0, a.tier).filter(isNew) : isNew(a.id) ? [a.id] : []; if (ids.length) fresh.push(Object.assign({}, a, { ids: ids })); });
+    out.made.forEach(function (a) { if (!a.seen) fresh.push(Object.assign({}, a, { ids: [a.id] })); });
+    out.fresh = fresh; return out;
+  }
+  /** One of everything, for the desk: what it is and how it's won. */
+  function every(o) {
+    var x = Object.assign(reach(['LKF', 'DISC'], [], true), { sets: [], sent: [], from: o.from + '-01', today: o.today, holidays: o.holidays || {}, birthday: '07-01' }), out = [];
+    for (var i = 0; i < LEVELS.length; i++) { var L = levelAt(i); out.push({ kind: 'level', n: L.n, vinyl: L.vinyl, name: L.name, on: true, how: L.n === 1 ? 'Play your first set.' : 'Play ' + comma(L.n) + ' sets.' }); }
+    FAMILIES.forEach(function (f) {
+      if (f.over) return; if (f.steps) { out.push({ kind: 'sleeve', art: f.art || f.id, name: f.name, on: true, how: f.how(f.steps[0]) + (f.steps.length > 1 ? ' Then ' + f.steps.slice(1).join(' and ') + '.' : '') }); return; }
+      var e = f.list(x).filter(function (y) { return y.always || y.to >= o.today; })[0]; if (e) out.push({ kind: f.drop ? 'drop' : f.secret ? 'secret' : 'sleeve', art: f.art, word: e.key, name: f.secret ? 'Birthday Set' : e.name, on: true, how: f.secret ? 'Play the weekend of your birthday, if it’s in your profile.' : f.id === 'deep' ? 'Play a set a year or more after your first one. A new one every year.' : e.how });
+    });
+    return out;
+  }
+  /** Which night each thing in a fresh list was won, for putting in the sheet. */
+  function toKeep(a) { return a.ids.map(function (id, i) { var k = a.steps && +id.split(':')[1]; return { award: a.kind === 'made' ? 'made' : id, id: a.kind === 'made' ? id : '', night: a.nights ? a.nights[i] : k ? a.dates[k - 1] : a.night }; }); }
+  /** How far along, in words: "7 of 10 opening sets". */
+  function progress(a) { if (a.goal == null) return ''; if (a.goal === 1 && a.kind !== 'level') return ''; return comma(Math.floor(a.value)) + ' of ' + (a.goal === 1 ? '1 ' + a.unit : comma(a.goal) + ' ' + (a.units || a.unit + 's')); }
+
+  // ---------------------------------------------------------------- the artwork: records are drawn, sleeves are painted with a drawn one behind them
+  var hex = function (h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); };
+  var mix = function (a, b, t) { a = hex(a); b = hex(b); return '#' + a.map(function (v, i) { return ('0' + Math.round(v + (b[i] - v) * t).toString(16)).slice(-2); }).join(''); };
+  var metal = function (b, lo, hi) { return [[0, hi], [.09, b], [.24, lo], [.38, b], [.5, hi], [.59, b], [.74, lo], [.88, b], [1, hi]]; };
+  var rainbow = function (l) { var o = []; for (var k = 0; k < 2; k++) l.forEach(function (c, i) { o.push([(k + i / l.length) / 2, c]); }); o.push([1, l[0]]); return o; };
+  // the shine going round, the label, the ink on it
+  var VINYL = { black: [metal('#2b2427', '#0c090a', '#6b5a5f'), '#D01C1C', '#fff'], smoke: [metal('#8d8288', '#4b4247', '#d6ccd0'), '#1B1416', '#fff'], red: [metal('#c8201f', '#6d0c0c', '#ff7a6b'), '#1B1416', '#fff'], bronze: [metal('#b06a35', '#5c2f12', '#f3bd8d'), '#2A1408', '#FFDCBC'],
+    silver: [metal('#aeb4ba', '#5d646b', '#ffffff'), '#1B1F24', '#fff'], gold: [metal('#d9a32b', '#7a5208', '#fff0b0'), '#2A1C02', '#FFE08A'], platinum: [metal('#c9d6e2', '#7f93a8', '#ffffff'), '#B81818', '#fff'], holo: [rainbow(['#ff8ad8', '#ffd36b', '#8dffb0', '#7fd4ff', '#b69bff']), '#0D0A12', '#fff'],
+    royal: [metal('#6a35c8', '#2a0f66', '#c6a4ff'), '#FFD36B', '#2A0F66'], ember: [metal('#3a0d0a', '#120404', '#ff5a3c'), '#FF5A3C', '#1B0705'], double: [rainbow(['#fff0b0', '#d9a32b', '#ffffff', '#ff7a6b']), '#1B1416', '#FFE08A'],
+    teal: [metal('#1f9c97', '#0a4644', '#9ff5ee'), '#0B1F1E', '#9FF5EE'], violet: [metal('#8c4bd6', '#3b1670', '#e0bfff'), '#1B0D2B', '#E0BFFF'], copper: [metal('#d06a3a', '#6b2a10', '#ffc9a8'), '#2A1008', '#FFC9A8'], rose: [metal('#e05a8f', '#7a1c45', '#ffc2da'), '#2B0A18', '#FFC2DA'], lime: [metal('#8fc93a', '#3f6410', '#e4ff9f'), '#17230A', '#E4FF9F'] };
+  var FONT = 'font-family="Archivo, PromoBarlow, sans-serif" font-weight="900" text-anchor="middle"';
+  /** A record, shine and all. The shine is thin wedges, because a picture you share can't do it any other way. */
+  function vinyl(a, off) { return shine(a, off) + label(a, off); }
+  function shine(a, off) {
+    var v = VINYL[a.vinyl] || VINYL.black, W = a.fine ? 240 : 60, out = '', at = function (t, r) { var g = (t * 360 + 25 - 90) * Math.PI / 180; return (50 + r * Math.cos(g)).toFixed(2) + ' ' + (50 + r * Math.sin(g)).toFixed(2); };
+    if (off) out = '<circle cx="50" cy="50" r="48.500" fill="#1F1719" stroke="#6B5A5F" stroke-width="1.2" stroke-dasharray="3 2.600"/><circle cx="50" cy="50" r="38" fill="none" stroke="#3A2B30"/><circle cx="50" cy="50" r="30" fill="none" stroke="#3A2B30"/>';
+    else {
+      for (var i = 0; i < W; i++) { var t = (i + .5) / W, s = v[0], k = 0; while (k < s.length - 2 && s[k + 1][0] < t) k++; out += '<path fill="' + mix(s[k][1], s[k + 1][1], (t - s[k][0]) / (s[k + 1][0] - s[k][0])) + '" d="M50 50L' + at(i / W - .002, 49) + 'A49 49 0 0 1 ' + at((i + 1) / W + .002, 49) + 'z"/>'; }
+      for (var r = 26; r < 48; r += 2.4) out += '<circle cx="50" cy="50" r="' + r.toFixed(1) + '" fill="none" stroke="#000" stroke-opacity=".2" stroke-width=".7"/>';
+      out += '<circle cx="50" cy="50" r="48.800" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".8"/><circle cx="50" cy="50" r="36.800" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="1.5"/>';
+    }
+    return out;
+  }
+  function label(a, off) {
+    var v = VINYL[a.vinyl] || VINYL.black, out = '', n = String(a.n || ''), ink = off ? '#BBABAF' : v[2]; out += '<circle cx="50" cy="50" r="22.500" fill="' + (off ? '#2F2327' : v[1]) + '"' + (off ? '' : ' stroke="#000" stroke-opacity=".35"') + '/>';
+    if (n) out += '<text x="50" y="45" font-size="' + [17, 17, 17, 14.5, 12][n.length] + '" ' + FONT + ' fill="' + ink + '">' + n + '</text><text x="50" y="63.500" font-size="7.500" ' + FONT + ' fill="' + ink + '">' + (n === '1' ? 'SET' : 'SETS') + '</text>';
+    return out + '<circle cx="50" cy="50.800" r="2.600" fill="#1B1416" stroke="#fff" stroke-opacity=".4" stroke-width=".6"/>';
+  }
+  /** One for the turntable, in two parts: the shine stays put like the light in the room, the label and the marks in the grooves go round. */
+  function platter(a) {
+    var svg = function (s) { return '<svg viewBox="0 0 100 100">' + s + '</svg>'; }, marks = [[45, 20, 62], [41, 200, 262], [36.5, 95, 128], [33, 300, 345], [29.5, 30, 70], [43, 300, 318], [31, 170, 215]].map(function (m) { var p = function (g) { g = g * Math.PI / 180; return (50 + m[0] * Math.cos(g)).toFixed(2) + ' ' + (50 + m[0] * Math.sin(g)).toFixed(2); }; return 'M' + p(m[1]) + 'A' + m[0] + ' ' + m[0] + ' 0 0 1 ' + p(m[2]); });
+    return { still: svg(shine(Object.assign({ fine: true }, a))), turns: svg('<g fill="none" stroke-linecap="round"><path d="' + marks.slice(0, 4).join('') + '" stroke="#fff" stroke-opacity=".5" stroke-width="1.1"/><path d="' + marks.slice(4).join('') + '" stroke="#000" stroke-opacity=".45" stroke-width="1.2"/></g>' + label(a)) };
+  }
+  var bg = function (c) { return '<rect width="100" height="100" fill="' + c + '"/>'; };
+  var ART = {
+    open: bg('#1D2B2A') + '<path d="M40 18h26v64H40z" fill="#FFD98A"/><path d="M40 82h26l22 18H12z" fill="#FFD98A" opacity=".55"/><path d="M40 18l-16 7v64l16-7z" fill="#0C1413"/><circle cx="36" cy="54" r="1.8" fill="#FFD98A"/>',
+    close: bg('#14213D') + '<circle cx="50" cy="50" r="36" fill="#FFCF5C" opacity=".13"/><circle cx="50" cy="50" r="25" fill="#FFCF5C" opacity=".22"/><path d="M50 0v31" stroke="#F3ECE8" stroke-width="2"/><rect x="44" y="29" width="12" height="9" rx="2" fill="#F3ECE8"/><circle cx="50" cy="51" r="14" fill="#FFE08A"/><path d="M45 52l3-5 4 7 3-5" stroke="#B9770E" stroke-width="1.8" fill="none"/><path d="M0 90h100" stroke="#F3ECE8" stroke-width="1.5" opacity=".5"/><path d="M68 90V74h13v16M68 80h13M78 74V60" stroke="#F3ECE8" stroke-width="2" fill="none"/>',
+    hk: bg('#B3170F') + '<path d="M0 100V70h9V52h12v14h7V40h11v26h8V56h13V34h10v30h9V48h12v20h9v32z" fill="#4A0703"/><circle cx="24" cy="22" r="11" fill="#FF7A5C"/><rect x="58" y="10" width="26" height="50" rx="5" fill="none" stroke="#FFE39C" stroke-width="1.6"/><g font-family="PingFang SC, Hiragino Sans GB, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="19" text-anchor="middle" fill="#FFE39C"><text x="71" y="32">香</text><text x="71" y="53">港</text></g>',
+    well: bg('#0D0A12') + '<path d="M50 12c4 15 22 22 22 43a22 22 0 0 1-44 0c0-10 6-14 8-23 5 4 7 8 8 12 5-9 7-18 6-32z" fill="#FF6A28"/><path d="M50 46c2 8 11 11 11 21a11 11 0 0 1-22 0c0-8 9-12 11-21z" fill="#FFD27A"/><path d="M8 84h84M8 93h84" stroke="#CBBCC0" stroke-width="3.6" stroke-linecap="round"/>',
+    dash: bg('#EFE4D8') + '<path d="M0 26h100M0 58h100M28 0v100M66 0v100" stroke="#CDBFB0" stroke-width="2.5"/><path d="M16 84C54 86 24 48 52 48S62 20 84 18" stroke="#FF5A36" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="16" cy="84" r="8.500" fill="#1B1416"/><circle cx="16" cy="84" r="3" fill="#FF7A3D"/><circle cx="84" cy="18" r="8.500" fill="#1B1416"/><circle cx="84" cy="18" r="3" fill="#FF3B30"/>',
+    triple: bg('#F3ECE8') + '<circle cx="35" cy="38" r="26" fill="#FF3B30"/><circle cx="65" cy="38" r="26" fill="#FFC02E"/><circle cx="50" cy="64" r="26" fill="#2BB3A3"/><path d="M50 16.700a26 26 0 0 1 0 42.600a26 26 0 0 1 0-42.600z" fill="#F07A1E"/><path d="M50 38a26 26 0 0 0-25.900 24.400A26 26 0 0 0 50 59.300z" fill="#8A4A3A"/><path d="M50 38a26 26 0 0 1 25.900 24.400A26 26 0 0 1 50 59.300z" fill="#8FA83A"/><path d="M50 38a26 26 0 0 1 10.300 2.100A26 26 0 0 1 50 59.300a26 26 0 0 1-10.300-19.200A26 26 0 0 1 50 38z" fill="#4A2E18"/><g ' + FONT + ' font-size="15" fill="#1B1416"><text x="24" y="37">T</text><text x="76" y="37">F</text><text x="50" y="83">S</text></g>',
+    double: bg('#22304F') + '<circle cx="37" cy="44" r="27" fill="#0B0809" stroke="#8FB0FF"/><circle cx="37" cy="44" r="9" fill="#8FB0FF"/><circle cx="63" cy="58" r="27" fill="#0B0809" stroke="#FF7A3D"/><circle cx="63" cy="58" r="9" fill="#FF7A3D"/><text x="80" y="24" ' + FONT + ' font-size="19" fill="#F3ECE8">×2</text>',
+    sub: bg('#0F3B2A') + '<path d="M50 0v100" stroke="#fff" stroke-opacity=".2" stroke-width="2"/><circle cx="50" cy="50" r="22" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="2"/><path d="M33 82V40H19l22-26 22 26H49v42z" fill="#3DDC97" transform="translate(-9 2) scale(.92)"/><path d="M33 82V40H19l22-26 22 26H49v42z" fill="#FF5A4D" transform="rotate(180 50 50) translate(-9 2) scale(.92)"/>',
+    nye: bg('#1A1036') + '<g stroke-width="3" stroke-linecap="round"><path stroke="#FFD36B" d="M50 50L50 6M50 50L81 19M50 50L94 50M50 50L81 81M50 50L50 94M50 50L19 81M50 50L6 50M50 50L19 19"/><path stroke="#FF5A8A" d="M50 50L67 9M50 50L91 33M50 50L91 67M50 50L67 91M50 50L33 91M50 50L9 67M50 50L9 33M50 50L33 9"/></g><circle cx="50" cy="50" r="24" fill="#1A1036"/><text x="50" y="64" ' + FONT + ' font-size="40" fill="#fff">1</text>',
+    main: bg('#24133C') + '<path d="M18 0l-14 84h40z" fill="#E9DCF5" opacity=".35"/><path d="M82 0l14 84H56z" fill="#E9DCF5" opacity=".35"/><path d="M50 0L26 84h48z" fill="#FF8AD8" opacity=".5"/><rect y="80" width="100" height="20" fill="#0D0716"/><path d="M34 80V68h32v12" fill="#0D0716"/><circle cx="43" cy="66" r="6" fill="#0D0716" stroke="#E9DCF5"/><circle cx="57" cy="66" r="6" fill="#0D0716" stroke="#E9DCF5"/>',
+    dot: bg('#FFC02E') + '<circle cx="50" cy="50" r="34" fill="#1B1416"/><circle cx="50" cy="50" r="28" fill="#FFF7E6"/><path d="M50 26v4M74 50h-4M50 74v-4M26 50h4" stroke="#1B1416" stroke-width="3" stroke-linecap="round"/><path d="M37 51l9 10 18-23" stroke="#D01C1C" stroke-width="6.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+    back: bg('#0E4D64') + '<path d="M50 24v52L14 50z M86 24v52L50 50z" fill="#FFD9A0"/><path d="M0 12h100M0 88h100" stroke="#FFD9A0" stroke-width="3" stroke-dasharray="9 6" opacity=".6"/>',
+    fast: bg('#FF5A3C') + '<path d="M58 8L22 56h22l-8 36 42-52H54z" fill="#1B1416"/><path d="M8 30h16M4 44h14M8 72h16" stroke="#1B1416" stroke-width="4" stroke-linecap="round"/>',
+    haul: bg('#2E4A3F') + '<path d="M28 14h44M28 86h44" stroke="#F3E2B8" stroke-width="6" stroke-linecap="round"/><path d="M33 18h34c0 18-13 24-13 32s13 14 13 32H33c0-18 13-24 13-32S33 36 33 18z" fill="none" stroke="#F3E2B8" stroke-width="3.5"/><path d="M38 31h24c-3 8-9 12-12 18-3-6-9-10-12-18zM37 80c2-9 8-12 13-15 5 3 11 6 13 15z" fill="#FFB547"/><path d="M50 49v16" stroke="#FFB547" stroke-width="2"/>',
+    deep: bg('#5B1F3A') + '<ellipse cx="50" cy="72" rx="38" ry="13" fill="#0B0809"/><ellipse cx="50" cy="66" rx="38" ry="13" fill="#231A1D" stroke="#8A6B76"/><ellipse cx="50" cy="66" rx="13" ry="4.5" fill="#FF8AB0"/><rect x="46.500" y="36" width="7" height="30" rx="1.5" fill="#FFE08A"/><path d="M46.500 46l7-5M46.500 56l7-5" stroke="#FF5A3C" stroke-width="2.5"/><path d="M50 12c5 7 8 10 8 15a8 8 0 0 1-16 0c0-5 5-8 8-15z" fill="#FFB547"/>',
+    // whose year it is, on a lantern
+    lunar: function (a) { var l = LUNAR[a.word] || [0, 0, '福']; return bg('#7A0D0D') + '<circle cx="50" cy="50" r="46" fill="#A51414"/><circle cx="50" cy="50" r="36" fill="#C81E1A"/><path d="M50 0v18M42 76l-3 18M50 78v20M58 76l3 18" stroke="#FFD36B" stroke-width="2.4" stroke-linecap="round"/><rect x="36" y="16" width="28" height="6" rx="2" fill="#FFD36B"/><rect x="36" y="74" width="28" height="6" rx="2" fill="#FFD36B"/><path d="M36 22h28c14 8 18 18 18 26s-4 18-18 26H36c-14-8-18-18-18-26s4-18 18-26z" fill="#FF3B2A"/><path d="M36 22c-7 8-9 18-9 26s2 18 9 26M64 22c7 8 9 18 9 26s-2 18-9 26" fill="none" stroke="#FFD36B" stroke-width="1.6"/><text x="50" y="61" font-size="36" font-weight="700" text-anchor="middle" fill="#FFE9A8" font-family="PingFang SC, Hiragino Sans GB, Noto Sans CJK SC, Microsoft YaHei, sans-serif">' + l[2] + '</text>'; },
+    final: bg('#1F5A2E') + '<path d="M0 0h20v100H0zM40 0h20v100H40zM80 0h20v100H80z" fill="#25683A"/><path d="M34 8v66M66 8v66M18 26v48M82 26v48" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><g transform="rotate(-32 50 60)"><ellipse cx="50" cy="60" rx="29" ry="18.500" fill="#C8372D"/><path d="M22 57q28-9 56 0" fill="none" stroke="#7A1B14" stroke-width="1.4"/><path d="M36 53.500h28M41 50v7M47 49.500v7.500M53 49.500v7.500M59 50v7" stroke="#FFF3E0" stroke-width="2.2" stroke-linecap="round"/></g>',
+    fright: bg('#241033') + '<circle cx="74" cy="24" r="14" fill="#FFE08A"/><path d="M47 34c-1-9 3-14 10-16l3 5c-5 1-7 4-6 11z" fill="#4E7A2A"/><ellipse cx="50" cy="62" rx="36" ry="29" fill="#F0761B"/><ellipse cx="50" cy="62" rx="20" ry="29" fill="#FF8F33"/><path d="M29 56l10-12 7 13zM71 56L61 44l-7 13zM50 58l5 8H45z" fill="#241033"/><path d="M24 68c8 4 10 0 13 0l3 6 5-5 5 6 5-6 5 5 3-6c3 0 5 4 13 0-3 12-13 19-26 19S27 80 24 68z" fill="#241033"/>',
+    summer: bg('#FF7A4D') + '<path d="M0 0h100v40H0z" fill="#FF9A5C"/><circle cx="50" cy="60" r="33" fill="#0B0809"/><circle cx="50" cy="60" r="27" fill="none" stroke="#6B5A5F"/><circle cx="50" cy="60" r="21" fill="none" stroke="#6B5A5F"/><circle cx="50" cy="60" r="13" fill="#FFE08A"/><circle cx="50" cy="60" r="2.2" fill="#0B0809"/><path d="M50 20V8M28 28l-8-9M72 28l8-9M14 46L3 42M86 46l11-4" stroke="#FFE9A8" stroke-width="5" stroke-linecap="round"/><path d="M0 66q12.500-7 25 0t25 0 25 0 25 0v34H0z" fill="#1E8FA8"/><path d="M0 80q12.500-7 25 0t25 0 25 0 25 0v20H0z" fill="#14667C"/>',
+    bday: bg('#2B1E5C') + '<g fill="#FFD36B"><circle cx="12" cy="18" r="2.4"/><circle cx="84" cy="14" r="2.4"/><circle cx="90" cy="44" r="2"/></g><g fill="#3DDC97"><circle cx="24" cy="38" r="2"/><circle cx="76" cy="30" r="2"/></g><path d="M30 42V30M50 38V24M70 42V30" stroke="#F3ECE8" stroke-width="5" stroke-linecap="round"/><path d="M30 14c4 5 5 6 5 9a5 5 0 0 1-10 0c0-3 1-4 5-9zM50 8c4 5 5 6 5 9a5 5 0 0 1-10 0c0-3 1-4 5-9zM70 14c4 5 5 6 5 9a5 5 0 0 1-10 0c0-3 1-4 5-9z" fill="#FFB547"/><path d="M12 56c0-9 17-14 38-14s38 5 38 14v26c0 8-17 13-38 13S12 90 12 82z" fill="#FF8AB0"/><ellipse cx="50" cy="55" rx="38" ry="13.500" fill="#0B0809"/><ellipse cx="50" cy="55" rx="29" ry="9.800" fill="none" stroke="#6B5A5F"/><ellipse cx="50" cy="55" rx="12" ry="4.300" fill="#D01C1C"/><path d="M12 66c5 9 9 9 13 3 4 9 9 9 13 2 4 8 9 8 12 0 4 8 9 8 12 0 4 7 9 7 13-2 4 6 8 6 13-3" fill="none" stroke="#F3ECE8" stroke-width="4" stroke-linecap="round"/>',
+    venue: function (a) { var w = initials(a.word); return bg('#17324A') + '<path d="M0 78h100v22H0z" fill="#0D1F30"/><path d="M22 10v10M78 10v10" stroke="#8FB0FF" stroke-width="2"/><rect x="12" y="20" width="76" height="46" rx="9" fill="#0D1F30" stroke="#5FE0E6" stroke-width="3"/><text x="50" y="54" ' + FONT + ' font-size="31" fill="#D7FBFF">' + w + '</text><path d="M34 100V84a16 16 0 0 1 32 0v16" fill="#FFD98A" opacity=".85"/>'; },
+    white: bg('#EDE6E1') + '<circle cx="50" cy="50" r="33" fill="none" stroke="#1B1416" stroke-width="4"/><text x="50" y="66" transform="rotate(-9 50 50)" ' + FONT + ' font-size="46" fill="#1B1416">?</text>'
+  };
+  // ---- the ones Buttons makes: a picture on a colour
+  var COLOURS = { red: ['#C2231A', '#FFE9E2', 'Red'], orange: ['#F0761B', '#2A1008', 'Orange'], gold: ['#FFC02E', '#2A1C02', 'Gold'], green: ['#157A4E', '#E4FFF1', 'Green'], teal: ['#0E6E78', '#DDFBFF', 'Teal'], blue: ['#2C4FB8', '#EAF0FF', 'Blue'], purple: ['#5B2F9E', '#F3E8FF', 'Purple'], pink: ['#E0588F', '#2B0A18', 'Pink'], black: ['#1B1416', '#F3ECE8', 'Black'], white: ['#F3ECE8', '#1B1416', 'White'] };
+  var PICS = {
+    trophy: ['Trophy', 'M32 22h36v18c0 12-7 20-18 20S32 52 32 40zM45 60h10v10h9v8H36v-8h9z|M32 28H20c0 12 5 18 13 19M68 28h12c0 12-5 18-13 19'], crown: ['Crown', 'M18 70l-4-38 20 16 16-26 16 26 20-16-4 38zM18 74h64v8H18z'], star: ['Star', 'M50 16l10.500 22.500 24.500 3-18 17 4.700 24.500L50 71 28.300 83 33 58.500l-18-17 24.500-3z'],
+    flame: ['Flame', 'M51 14c4 15 23 23 23 44a24 24 0 0 1-48 0c0-10 6-15 8-24 6 4 8 8 9 12 5-9 9-20 8-32z'], bolt: ['Bolt', 'M58 10L24 56h20l-8 34 40-50H54z'], heart: ['Heart', 'M50 84C22 64 14 50 18 36c4-13 23-16 32-1 9-15 28-12 32 1 4 14-4 28-32 48z'],
+    disco: ['Disco ball', 'M50 30a27 27 0 1 0 .1 0z|M50 10v20M23 57h54M27 44h46M27 70h46M50 30v54M50 30c-16 12-16 42 0 54M50 30c16 12 16 42 0 54'], cans: ['Headphones', 'M18 56h12v26H22a6 6 0 0 1-6-6V60zM82 56H70v26h8a6 6 0 0 0 6-6V60z|M20 58v-8a30 30 0 0 1 60 0v8'], mic: ['Mic', 'M66 14a19 19 0 1 1-19 23A19 19 0 0 1 66 14zM44 42l14 14-32 30-12-12z'],
+    gem: ['Diamond', 'M30 24h40l16 20-36 40L14 44z|M14 44h72M38 44l12 40 12-40-12-20z'], smile: ['Smiley', 'M50 16a34 34 0 1 0 .1 0z|e'], hands: ['High five', 'M31 46h43v18c0 12-7 21-20 21-12 0-17-7-22-16z|h'], decks: ['Mixer', 'M18 18h64v64H18z|f'], rocket: ['Rocket', 'M50 10c14 12 18 28 16 46l10 12v14l-14-8H38l-14 8V68l10-12c-2-18 2-34 16-46z|r'], eyes: ['Eyes', 'e2'], key: ['Boss key', 'M34 22a18 18 0 1 0 16 26h10l6 6 6-6 6 6 8-10-8-8H50a18 18 0 0 0-16-14zM30 34a6 6 0 1 1-.1 0z']
+  };
+  function madeArt(a) {
+    var c = COLOURS[a.colour] || COLOURS.red, p = PICS[a.art] || PICS.star, d = p[1].split('|'), ink = c[1], out = bg(c[0]) + '<circle cx="50" cy="50" r="43" fill="' + ink + '" opacity=".1"/>';
+    if (p[1] === 'e2') return out + '<g fill="' + ink + '"><ellipse cx="31" cy="50" rx="17" ry="24"/><ellipse cx="69" cy="50" rx="17" ry="24"/></g><g fill="' + c[0] + '"><circle cx="37" cy="54" r="9"/><circle cx="75" cy="54" r="9"/></g>';
+    out += '<path d="' + d[0] + '" fill="' + ink + '" fill-rule="evenodd"/>';
+    if (d[1] === 'e') return out + '<g fill="' + c[0] + '"><ellipse cx="39" cy="42" rx="4.200" ry="8"/><ellipse cx="61" cy="42" rx="4.200" ry="8"/></g><path d="M29 57c4 13 12 18 21 18s17-5 21-18" fill="none" stroke="' + c[0] + '" stroke-width="5" stroke-linecap="round"/>';
+    if (d[1] === 'f') return out + '<path d="M34 28v26M50 28v26M66 28v26M30 70h40" stroke="' + c[0] + '" stroke-width="4" stroke-linecap="round"/><g fill="' + c[0] + '"><rect x="28" y="32" width="12" height="7" rx="2"/><rect x="44" y="44" width="12" height="7" rx="2"/><rect x="60" y="36" width="12" height="7" rx="2"/><rect x="52" y="64" width="8" height="12" rx="2"/></g>';
+    if (d[1] === 'h') return out + '<path d="M36 52V27M47.300 50V18M58.600 50V21M69.500 52V31M35 70L22 52" fill="none" stroke="' + ink + '" stroke-width="9" stroke-linecap="round"/>';
+    if (d[1] === 'r') return out + '<circle cx="50" cy="42" r="8" fill="' + c[0] + '"/><path d="M42 80l8 13 8-13z" fill="' + ink + '"/>';
+    return out + (d[1] ? '<path d="' + d[1] + '" fill="none" stroke="' + (a.art === 'disco' || a.art === 'gem' ? c[0] : ink) + '" stroke-width="' + (a.art === 'disco' || a.art === 'gem' ? 2.4 : 6) + '" stroke-linecap="round" stroke-linejoin="round"/>' : '') + (a.art === 'disco' ? '<path d="M50 8v20" stroke="' + ink + '" stroke-width="3"/>' : '');
+  }
+  // ---- the painted ones: awards/<name>.webp, and a small one in awards/s/ for the crate. The colour shows till it's loaded.
+  var PAINTED = { open: '#21131D', close: '#0F1A26', hk: '#4B1A24', well: '#21121C', dash: '#DCCDAA', triple: '#F7D8A7', double: '#193042', sub: '#285D4B', main: '#2F2750', dot: '#F5A128', fast: '#A43026', haul: '#1E3D37', back: '#196370', deep: '#7B1C34', nye: '#221727', lunar: '#5A0D0F', final: '#2F303B', fright: '#342541', summer: '#DF4F3C', bday: '#3E336B', venue: '#13233B', white: '#E3456D' };
+  var HAN = 'font-family="PingFang SC, Hiragino Sans GB, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-weight="700" text-anchor="middle"', initials = function (w) { return String(w || '?').replace(/[^\w ]/g, '').trim().split(/\s+/).map(function (s) { return s.charAt(0); }).join('').slice(0, 3).toUpperCase() || '?'; };
+  /** The writing that goes on top of a painted one. The paintings never have words in them. */
+  var WORDS = {
+    hk: function () { return '<g ' + HAN + ' font-size="10.5"><text x="22.500" y="85.200" fill="#FF7A3D" stroke="#FF5A2C" stroke-opacity=".35" stroke-width="2">香港</text><text x="22.500" y="85.200" fill="#FFE3A8">香港</text></g>'; },
+    lunar: function (a) { return '<text x="50" y="50.500" ' + HAN + ' font-size="26" fill="#FFE9A8" stroke="#7A0D0D" stroke-opacity=".55" stroke-width="1.200" paint-order="stroke">' + (LUNAR[a.word] || [0, 0, '福'])[2] + '</text>'; },
+    venue: function (a) { return '<g ' + FONT + ' font-size="21" transform="rotate(4.500 50 28)"><text x="49.500" y="35.500" fill="#5FE0E6" stroke="#5FE0E6" stroke-opacity=".3" stroke-width="3">' + initials(a.word) + '</text><text x="49.500" y="35.500" fill="#E4FDFF">' + initials(a.word) + '</text></g>'; },
+    white: function () { return '<text x="37" y="66" transform="rotate(-7 37 50)" ' + FONT + ' font-size="42" fill="#1B1416">?</text>'; }
+  };
+  /** Which painting goes with an award, or '' if it's one that's drawn. */
+  function painted(a) { var k = a.kind === 'white' ? 'white' : a.kind === 'level' || a.kind === 'made' ? '' : a.art; return PAINTED[k] ? k : ''; }
+  function file(a, small) { var k = painted(a); return k && 'awards/' + (small ? 's/' : '') + k + '.webp'; }
+  var drawn = function (a) { return a.kind === 'white' ? ART.white : typeof ART[a.art] === 'function' ? ART[a.art](a) : ART[a.art] || ART.white; };
+  /** size: 's' small, 'b' big, '' leaves the painting out and only does what goes on top, 'drawn' is the drawn one. */
+  function sleeve(a, size) {
+    var k = painted(a); if (!k || size === 'drawn') return drawn(a);
+    return '<g' + (size ? ' data-painted="' + k + '" data-word="' + String(a.word || '').replace(/[^\w ]/g, '') + '"' : '') + '>' + (size ? bg(PAINTED[k]) + '<image href="' + file(a, size === 's') + '" width="100" height="100"/>' : '') + (WORDS[k] ? WORDS[k](a) : '') + '</g>';
+  }
+  /** A painting that can't load gets swapped for the drawn one. g is the group it was in. */
+  function fallBack(g) { var k = g.getAttribute('data-painted'), box = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); box.innerHTML = drawn({ kind: k, art: k, word: g.getAttribute('data-word') }); g.removeAttribute('data-painted'); while (g.firstChild) g.removeChild(g.firstChild); while (box.firstChild) g.appendChild(box.firstChild); }
+  var RIM = { Bronze: ['#B06A35', '#F3BD8D'], Silver: ['#AEB4BA', '#FFFFFF'], Gold: ['#D9A32B', '#FFF0B0'], Platinum: ['#C9D6E2', '#FFFFFF'] };
+  /** The picture inside a 100 by 100 square. Nothing in it needs an id, so any number of them can share a page. */
+  function inside(a, off, size) {
+    var out = a.kind === 'level' ? vinyl(a, off) : a.kind === 'made' ? madeArt(a) : sleeve(a, size), r = RIM[a.edge];
+    if (r) out += '<rect x="2.500" y="2.500" width="95" height="95" fill="none" stroke="' + r[0] + '" stroke-width="5"/><path d="M5.500 94.500V5.500h89" fill="none" stroke="' + r[1] + '" stroke-width="1.200"/><path d="M.6 99.400V.6h98.800" fill="none" stroke="' + r[1] + '" stroke-width="1.200"/><path d="M5.500 94.500h89V5.500" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.200"/>';
+    return out.replace(/(\.\d*?[1-9])0+(?=[^\d])/g, '$1');
+  }
+  /** big: for one up close. Everywhere else the small painting's plenty. */
+  function art(a, big) { return '<svg class="art ' + (a.kind === 'level' ? 'disc-art' : 'sleeve-art') + (a.on || a.kind === 'white' ? '' : ' off') + '" viewBox="0 0 100 100" aria-hidden="true">' + inside(a, !a.on, big ? 'b' : 's') + '</svg>'; }
+
+  var CARD = 620, cardAt = function (W, H) { return [(W - CARD) / 2, Math.round((H - CARD) / 2 - (H > 1500 ? 170 : 130)), CARD]; };
+  /** What goes over the painting on a card: its frame, and the writing on it. */
+  function cardTop(a, W, H) { var p = cardAt(W, H); return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><svg x="' + p[0] + '" y="' + p[1] + '" width="' + CARD + '" height="' + CARD + '" viewBox="0 0 100 100">' + inside(Object.assign({}, a, { on: true }), false, '') + '</svg></svg>'; }
+  /**
+   * A picture of an award to share, 1080 wide. fit = the text tool in promo-cards.js; who = the DJ's name. It has the drawn
+   * sleeve in it. A painting goes over that afterwards (at cardAt), then cardTop: some phones skip a picture inside a picture.
+   */
+  function card(a, who, W, H, css, fit) {
+    var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }, up = function (s) { return String(s).toUpperCase(); };
+    var S = CARD, x = cardAt(W, H)[0], y = cardAt(W, H)[1], name = up(a.name), size = fit(name, 'PromoAnton', W - 150, 170, 70), base = y + S + 90 + Math.round(size), line = shareLine(a), ls = fit(line, 'PromoBarlow', W - 170, 50, 32), glow = a.kind === 'made' ? (COLOURS[a.colour] || COLOURS.red)[0] : a.kind === 'level' ? VINYL[a.vinyl][0][1][1] : '#D01C1C', rays = '';
+    for (var i = 0; i < 24; i++) rays += '<path d="M0 0L-46 -1500H46z" transform="rotate(' + i * 15 + ')"/>';
+    var t = function (yy, fs, fam, fill, s, sp) { return '<text x="' + W / 2 + '" y="' + yy + '" font-size="' + fs + '" font-family="' + fam + '" fill="' + fill + '" text-anchor="middle"' + (sp ? ' letter-spacing="' + sp + '"' : '') + '>' + esc(s) + '</text>'; };
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><defs><style>' + css + '</style><radialGradient id="g" cx="50%" cy="' + Math.round((y + S / 2) / H * 100) + '%" r="62%"><stop offset="0" stop-color="' + glow + '" stop-opacity=".62"/><stop offset="1" stop-color="' + glow + '" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect width="100%" height="100%" fill="#1B1416"/><rect width="100%" height="100%" fill="url(#g)"/><g transform="translate(' + W / 2 + ' ' + (y + S / 2) + ')" fill="#fff" opacity=".045">' + rays + '</g>' +
+      t(y - 92, 44, 'PromoBarlow', '#FFB547', 'ACHIEVEMENT UNLOCKED', 7) + (a.kind === 'level' ? '<circle cx="' + W / 2 + '" cy="' + (y + S / 2 + 18) + '" r="' + S / 2 + '" fill="#000" opacity=".4"/>' : '<rect x="' + (x + 10) + '" y="' + (y + 20) + '" width="' + S + '" height="' + S + '" rx="10" fill="#000" opacity=".4"/>') +
+      '<svg x="' + x + '" y="' + y + '" width="' + S + '" height="' + S + '" viewBox="0 0 100 100">' + inside(Object.assign({}, a, { on: true, fine: true }), false, 'drawn') + '</svg>' + t(base, size, 'PromoAnton', '#fff', name) + t(base + 82, ls, 'PromoBarlow', '#E4D8D4', line) +
+      t(H - (H > 1500 ? 250 : 90), fit(up(who), 'PromoAnton', W - 200, 72, 40), 'PromoAnton', '#fff', up(who)) + t(H - (H > 1500 ? 190 : 42), 32, 'PromoBarlow', '#C9BBBE', 'REDLINE ARTISTRY', 9) + '</svg>';
+  }
+  /** What it was for, in a line, for the picture and the pop-up. */
+  function shareLine(a) {
+    if (a.kind === 'level') return a.n === 1 ? 'First set with Redline' : comma(a.n) + ' sets with Redline';
+    if (a.kind === 'made') return a.how || 'From Buttons, with love';
+    if (a.steps) { var n = a.steps[a.tier - 1]; return (a.edge ? a.edge + '. ' : '') + (a.steps.length > 1 ? comma(n) + ' ' + (n === 1 ? a.unit : a.units || a.unit + 's') : 'Back after three months off'); }
+    return { nye: 'Played New Year’s Eve', lunar: 'Played LKF over Lunar New Year', final: 'Played Grand Final weekend', fright: 'Played Halloween weekend', summer: '10 sets in one summer', bday: 'Played on their birthday weekend 🎂'.replace(' 🎂', ''), deep: (a.name || '').replace(' Deep', '').toLowerCase() + ' with Redline' }[a.art] || '';
+  }
+
+  return { LEVELS: LEVELS, FAMILIES: FAMILIES, COLOURS: COLOURS, PICS: PICS, ART: ART, count: count, reach: reach, toKeep: toKeep, every: every, progress: progress, art: art, platter: platter, painted: painted, file: file, fallBack: fallBack, card: card, cardAt: cardAt, cardTop: cardTop, line: shareLine, birthday: birthday, weekend: weekend, levelAt: levelAt, comma: comma };
+})();
+
+if (typeof module !== 'undefined') module.exports = AW;
+</script>
+<script>
+/*
+ * REDLINE Roster: the record on the turntable.
+ *
+ * An 8-beat R&B loop, played by the page itself: no sound file, nobody else's song. BEAT.loop() works out the sound once,
+ * and BEAT.needle() reads it at whatever speed the platter is going, backwards too, so stopping, scratching and the speed
+ * slider all sound like they should. Eight beats is exactly three turns of a record at 33 and a third.
+ *
+ * It never plays by itself. Only the deck's play button starts it (deck.js).
+ */
+var BEAT = (function () {
+  var RATE = 32000, TURN = 1.8, BEATS = 8, LONG = 3 * TURN, BEATLEN = LONG / BEATS, STEP = BEATLEN / 4, TAU = Math.PI * 2;
+  /** The same "random" every time, so it's the same record every time. */
+  function dice(seed) { return function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; }; }
+  /** When a sixteenth lands, in seconds. Every second one is a touch late: that's the swing. */
+  function when(step) { return (step + (step % 2 ? .18 : 0)) * STEP; }
+  var note = function (n) { return 440 * Math.pow(2, (n - 69) / 12); };
+
+  /**
+   * 5.4 seconds of music that joins up with itself. loop() hands it straight back. loop(then) makes it a little at a time and
+   * hands it to `then`, so the page never freezes while it's being made.
+   */
+  function loop(then) {
+    var N = Math.round(RATE * LONG), dry = new Float32Array(N), wet = new Float32Array(N), rnd = dice(33), jobs = [], i;
+    /** Adds a sound at a moment. Tails run round to the start, so there's no join to hear. */
+    var put = function (at, long, send, fn) { jobs.push(function () { var from = Math.round(at * RATE), n = Math.round(long * RATE); for (var k = 0; k < n; k++) { var v = fn(k / RATE, k), j = (from + k) % N; dry[j] += v; wet[j] += v * send; } }); };
+
+    var kick = function (step, hard) { var ph = 0; put(when(step), .34, .02, function (t) { ph += TAU * (47 + 95 * Math.exp(-t * 34)) / RATE; return Math.tanh(Math.sin(ph) * 2.1) * Math.exp(-t * 8.5) * .55 * hard * Math.min(1, t * 900) * Math.min(1, (.34 - t) * 60); }); };
+    var snare = function (step, hard) {
+      var b = 0, l = 0; put(when(step), .24, .34, function (t) { var w = rnd(); l += (w - l) * .55; b += (l - b) * .16; var snap = 0; [0, .011, .021].forEach(function (d) { if (t >= d) snap += Math.exp(-(t - d) * 170); }); // three quick hands, then the room
+        return ((l - b) * (snap * .34 + Math.exp(-t * 21) * .42) + Math.sin(TAU * 196 * t) * Math.exp(-t * 34) * .3) * hard * Math.min(1, (.24 - t) * 60); });
+    };
+    var hat = function (step, hard, open) { var l = 0, l2 = 0, long = open ? .2 : .06; put(when(step), long, .05, function (t) { var w = rnd(); l += (w - l) * .62; var h = w - l; l2 += (h - l2) * .5; return (h - l2 * .6) * Math.exp(-t * (open ? 15 : 70)) * .4 * hard * Math.min(1, (long - t) * 200); }); };
+    var rim = function (step, hard) { put(when(step), .05, .3, function (t) { return (Math.sin(TAU * 820 * t) + Math.sin(TAU * 1330 * t) * .6) * Math.exp(-t * 105) * .2 * hard; }); };
+    /** A warm electric piano, a few notes at once, strummed a hair apart. */
+    var keys = function (step, notes, long, hard) { notes.forEach(function (n, k) {
+      var f = note(n); put(when(step) + k * .009, long, .3, function (t) { var fade = Math.min(1, t * 260) * Math.min(1, (long - t) * 14), wob = 1 + .14 * Math.sin(TAU * 4.63 * t + k); return (Math.sin(TAU * f * t + (.25 + 1.05 * Math.exp(-t * 5.5)) * Math.sin(TAU * f * t)) * Math.exp(-t * 1.25) + Math.sin(TAU * f * 7 * t) * Math.exp(-t * 17) * .07) * wob * fade * .1 * hard; });
+    }); };
+    /** Deep, with enough grit that a phone speaker can find it. */
+    var bass = function (step, n, long) { var f = note(n); put(when(step), long, 0, function (t) { var s = Math.sin(TAU * f * t + .5 * Math.exp(-t * 9) * Math.sin(TAU * 2 * f * t)); return Math.tanh(s * 1.9 + .25 * Math.sin(TAU * 2 * f * t)) * .24 * Math.min(1, t * 160) * Math.min(1, (long - t) * 34) * Math.exp(-t * .9); }); };
+    var bell = function (step, n, hard) { var f = note(n); put(when(step), .9, .55, function (t) { return Math.sin(TAU * f * t + 1.1 * Math.exp(-t * 9) * Math.sin(TAU * f * 3 * t)) * Math.exp(-t * 4.4) * .055 * hard * Math.min(1, t * 500) * Math.min(1, (.9 - t) * 20); }); };
+
+    // two bars of sixteenths, 0 to 31
+    [[0, 1], [7, .7], [10, .95], [16, 1], [19, .6], [26, .95], [29, .5]].forEach(function (k) { kick(k[0], k[1]); });
+    [[4, 1], [12, 1], [20, 1], [28, 1]].forEach(function (k) { snare(k[0], k[1]); });
+    for (i = 0; i < 32; i++) if (i % 2 === 0) hat(i, i % 4 === 2 ? 1 : .62, i === 14 || i === 30); else if ([3, 9, 11, 19, 25, 27].indexOf(i) >= 0) hat(i, .36);
+    [[15, .55], [23, .8], [31, .4]].forEach(function (k) { rim(k[0], k[1]); });
+    keys(0, [57, 60, 64, 67], 1.45, 1); keys(10, [57, 60, 64, 67], 1, .7); // F major nine
+    keys(16, [55, 59, 62, 66], 1.05, .95); // E minor nine
+    keys(24, [55, 59, 60, 64], 1.2, 1); keys(31, [56, 59, 62, 65], .34, .5); // A minor nine, and a little lean back towards the top
+    [[0, 41, .95], [7, 41, .3], [10, 48, .55], [16, 40, .8], [22, 43, .25], [24, 45, .8], [30, 40, .3]].forEach(function (k) { bass(k[0], k[1], k[2]); });
+    [[6, 76, .8], [8, 79, 1], [13, 72, .7], [22, 74, .7], [24, 76, 1], [27, 71, .6]].forEach(function (k) { bell(k[0], k[1], k[2]); });
+
+    // a small room: four echoes chasing each other, twice round so the end is still ringing at the start
+    var room = new Float32Array(N); [[1187, .77], [1433, .75], [1709, .73], [2011, .71]].forEach(function (c) { jobs.push(function () { var line = new Float32Array(c[0]), p = 0, lp = 0; for (var k = 0; k < N * 2; k++) { var o = line[p]; lp += (o - lp) * .42; line[p] = wet[k % N] + lp * c[1]; p = (p + 1) % c[0]; if (k >= N) room[k - N] += o * .25; } }); });
+    // a bit of dust in the groove
+    jobs.push(function () { var pop = 0, sign = 1; for (i = 0; i < N; i++) { if (rnd() > .99957) { pop = .022 + .03 * Math.abs(rnd()); sign = rnd() > 0 ? 1 : -1; } pop *= .72; dry[i] = dry[i] + room[i] * .5 + pop * sign + rnd() * .0016; } });
+    jobs.push(function () { var top = 0; for (i = 0; i < N; i++) { dry[i] = Math.tanh(dry[i] * 1.12); top = Math.max(top, Math.abs(dry[i])); } for (i = 0; i < N; i++) dry[i] *= .82 / top; });
+    if (!then) { jobs.forEach(function (j) { j(); }); return dry; }
+    (function some() { var t = Date.now(); while (jobs.length && Date.now() - t < 7) jobs.shift()(); if (jobs.length) setTimeout(some, 0); else then(dry); })();
+  }
+
+  /**
+   * The needle. Hands back fill(out, speed, down): the next bit of sound with the platter at that speed (1 is normal, minus is
+   * backwards), down while the needle's on the record. It glides between speeds, and goes quiet as the record stops.
+   * On its own, with nothing from outside, because it also gets handed to the browser's sound thread as text.
+   */
+  function needle(loop, step) {
+    var pos = 0, rate = 0, vol = 0, N = loop.length;
+    var fill = function (out, speed, down) {
+      for (var i = 0; i < out.length; i++) {
+        rate += (speed - rate) * .004; vol += ((down ? Math.min(1, Math.abs(rate) * 3) : 0) - vol) * .003;
+        pos += rate * step; while (pos >= N) pos -= N; while (pos < 0) pos += N;
+        var k = pos | 0, f = pos - k, z = loop[k ? k - 1 : N - 1], a = loop[k], b = loop[(k + 1) % N], c = loop[(k + 2) % N]; // a smooth curve through the four closest points
+        out[i] = ((((c - z) * .5 + (a - b) * 1.5) * f + z - 2.5 * a + 2 * b - .5 * c) * f + (b - z) * .5) * f * vol + a * vol;
+      }
+    };
+    fill.top = function () { pos = 0; }; fill.at = function () { return pos; }; return fill;
+  }
+
+  /** The sound itself. Make one from a tap: phones won't let a page make noise any other way. */
+  var made = null;
+  function player() {
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    var ctx = new AC(), step = RATE / ctx.sampleRate, speed = 0, down = false, send = null, node = null, dead = false;
+    var plain = function () { // older phones, or a page that won't allow the other way: the same thing, worked out alongside the page
+      if (dead || !ctx.createScriptProcessor) return; var fill = needle(made, step); node = ctx.createScriptProcessor(1024, 0, 1); node.onaudioprocess = function (e) { fill(e.outputBuffer.getChannelData(0), speed, down); }; node.connect(ctx.destination); send = function (m) { if (m.top) fill.top(); };
+    };
+    var hook = function (sound) {
+      made = sound; if (dead) return; if (!ctx.audioWorklet || !window.AudioWorkletNode) return plain();
+      var code = 'registerProcessor("needle",class extends AudioWorkletProcessor{constructor(o){super();var s=this;s.v=0;s.d=false;s.f=(' + needle.toString() + ')(o.processorOptions.sound,o.processorOptions.step);s.port.onmessage=function(e){var m=e.data;if(m.top)s.f.top();s.v=m.speed;s.d=m.down;if(m.end)s.x=true}}process(i,o){this.f(o[0][0],this.v,this.d);return !this.x}})', url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+      ctx.audioWorklet.addModule(url).then(function () { if (dead) return; var w = new AudioWorkletNode(ctx, 'needle', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { sound: made, step: step } }); w.connect(ctx.destination); node = w; send = function (m) { w.port.postMessage(m); }; send({ speed: speed, down: down }); }).catch(plain).then(function () { URL.revokeObjectURL(url); });
+    };
+    if (made) hook(made); else loop(hook);
+    return {
+      ready: function () { return !!send; },
+      wake: function () { if (!dead && ctx.state !== 'running') { var p = ctx.resume(); if (p && p.catch) p.catch(function () { /* the next tap */ }); } },
+      rest: function () { if (!dead && ctx.state === 'running') { var p = ctx.suspend(); if (p && p.catch) p.catch(function () { /* it's quiet anyway */ }); } },
+      /** How fast the platter's going, and whether the needle is on it. top = from the first beat. */
+      go: function (v, on, top) { v = Math.max(-8, Math.min(8, v)); if (v === speed && on === down && !top) return; speed = v; down = on; if (send) send({ speed: v, down: on, top: !!top }); },
+      end: function () { if (dead) return; speed = 0; down = false; if (send) send({ speed: 0, down: false }); dead = true; setTimeout(function () { if (node) { if (node.port) node.port.postMessage({ speed: 0, down: false, end: true }); node.disconnect(); } ctx.close(); }, 60); } // a blink to fade out in
+    };
+  }
+  return { loop: loop, needle: needle, player: player, RATE: RATE, LONG: LONG, TURN: TURN, when: when };
+})();
+
+if (typeof module !== 'undefined') module.exports = BEAT;
 </script>
 <script>
 /* REDLINE Roster — website. Routes:
@@ -1181,9 +1714,15 @@ if (typeof module !== 'undefined') module.exports = RL;
     left: '<path d="M14.5 6l-6 6 6 6"/>', right: '<path d="M9.5 6l6 6-6 6"/>', x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M12 12.5v5M9.5 15h5"/>',
     copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>', refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4.5V9H15"/>', plus: '<path d="M12 5.5v13M5.5 12h13"/>', alert: '<path d="M12 4.5l8.5 14.5h-17zM12 10.5v3.5M12 16.6v.1"/>' };
   /** A record on the deck while Google finds the numbers. It turns at a proper 33⅓. */
+  /** The record. Behind the loading words, and tucked behind a DJ's next gig with that venue's colour on the label. */
+  function disc() {
+    return '<svg class="disc" viewBox="0 0 100 100"><circle cx="50" cy="50" r="49" fill="#0B0809" stroke="#6B5A5F"/><g fill="none" stroke="#F3ECE8" stroke-opacity=".1"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="39.5"/><circle cx="50" cy="50" r="35"/><circle cx="50" cy="50" r="30.5"/><circle cx="50" cy="50" r="26"/></g>' +
+      '<g fill="none" stroke="#F3ECE8" stroke-linecap="round" stroke-width="1.6" stroke-opacity=".5"><path d="M50 8a42 42 0 0 1 29.7 12.3M50 17a33 33 0 0 1 23.3 9.7M50 92a42 42 0 0 1-29.7-12.3M50 83a33 33 0 0 1-23.3-9.7"/></g><circle class="lbl" cx="50" cy="50" r="19"/><g class="lbl-i" transform="translate(50 47.5) scale(1.05)"><path d="M-9 2.5V0a9 9 0 0 1 18 0v2.5" fill="none" stroke-width="2.4"/><rect x="-11.5" y="1.5" width="6" height="9.5" rx="2.4"/><rect x="5.5" y="1.5" width="6" height="9.5" rx="2.4"/></g><circle cx="50" cy="50" r="2" fill="#1B1416"/></svg>';
+  }
+  /** Little sound bars for whoever is playing right now. The words beside them say so too. */
+  var EQ = '<i class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b></i>';
   function loading(words) {
-    return '<div class="loading"><div class="deck" aria-hidden="true"><svg class="disc" viewBox="0 0 100 100"><circle cx="50" cy="50" r="49" fill="#0B0809" stroke="#6B5A5F"/><g fill="none" stroke="#F3ECE8" stroke-opacity=".1"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="39.5"/><circle cx="50" cy="50" r="35"/><circle cx="50" cy="50" r="30.5"/><circle cx="50" cy="50" r="26"/></g>' +
-      '<g fill="none" stroke="#F3ECE8" stroke-linecap="round" stroke-width="1.6" stroke-opacity=".5"><path d="M50 8a42 42 0 0 1 29.7 12.3M50 17a33 33 0 0 1 23.3 9.7M50 92a42 42 0 0 1-29.7-12.3M50 83a33 33 0 0 1-23.3-9.7"/></g><circle cx="50" cy="50" r="19" fill="#D01C1C"/><g transform="translate(50 47.5) scale(1.05)" fill="#F3ECE8"><path d="M-9 2.5V0a9 9 0 0 1 18 0v2.5" fill="none" stroke="#F3ECE8" stroke-width="2.4"/><rect x="-11.5" y="1.5" width="6" height="9.5" rx="2.4"/><rect x="5.5" y="1.5" width="6" height="9.5" rx="2.4"/></g><circle cx="50" cy="50" r="2" fill="#1B1416"/></svg>' +
+    return '<div class="loading"><div class="deck" aria-hidden="true">' + disc() +
       '<svg class="arm" viewBox="0 0 100 100"><path d="M91 9v42L76 72" fill="none" stroke="#BBABAF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M78.5 68.5l-5.5 7.7" stroke="#F3ECE8" stroke-width="6.5" stroke-linecap="round"/><circle cx="91" cy="9" r="6.5" fill="#BBABAF"/><circle cx="91" cy="9" r="2.4" fill="#1B1416"/></svg></div>' +
       '<p role="status">' + esc(words) + '</p><p class="slow small" aria-hidden="true">Still digging through the crates…</p></div>';
   }
@@ -1252,7 +1791,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   /** Anything that contacts people goes through here: the words to paste into WhatsApp first, and email only as a named second choice. */
   function reachOut(o) {
     var can = o.email ? o.who.filter(function (n) { return D.people.some(function (p) { return p.name === n && p.email; }); }) : [], none = o.email ? o.who.filter(function (n) { return can.indexOf(n) < 0; }) : [];
-    openSheet(o.title, (o.intro ? '<p class="muted">' + o.intro + '</p>' : '') +
+    openSheet(o.title, (o.art ? '<div class="drop-row">' + o.art + '<p class="muted">' + o.intro + '</p></div>' : o.intro ? '<p class="muted">' + o.intro + '</p>' : '') +
       '<label class="f" style="margin-top:12px">Message (edit it if you like)<textarea id="wa" rows="7">' + esc(o.text) + '</textarea></label>' +
       '<button class="btn go wide" id="cpy" style="margin-top:10px">' + ico('copy') + esc(o.copyLabel || 'Copy for WhatsApp') + '</button>' +
       (can.length ? '<details style="margin-top:14px"><summary>Email them instead</summary><p class="small muted">Sends the roster’s standard email to: ' + esc(can.join(', ')) + '.' + (none.length ? ' No email saved for ' + esc(none.join(', ')) + '.' : '') + '</p><button class="btn" id="eml">Email ' + plural(can.length, 'person', 'people') + ' now</button></details>' : ''), function (sh) {
@@ -1270,15 +1809,25 @@ if (typeof module !== 'undefined') module.exports = RL;
     return { path: h.split('/').filter(Boolean), q: q };
   }
 
+  /** SHOW = a cut-down preview for one DJ to look at (build.py show): their own page and the front door, nothing of the desk or a venue. */
+  var SHOW = window.RL_SHOW || null, STAR = SHOW || { t: 'demo-mu', name: 'Mu' };
+  /** The preview only: jump to the middle of a set, to see what the page does while somebody's playing. */
+  var midSet = '', setTo = window.RL_DEMO_NOW, CLOCKS = { 1: ['2026-12-05 00:40', '12:40am on ' + STAR.name + '’s Friday set'], 2: ['2026-12-05 11:00', 'the morning after ' + STAR.name + '’s Friday set'] };
+  function previewClock(mid) {
+    if (!DEMO || mid === midSet) return; midSet = mid; window.RL_DEMO_NOW = mid ? CLOCKS[mid][0] : setTo;
+    if (Demo.at) Demo.at(window.RL_DEMO_NOW); D = null; ME = null;
+  }
   function shell(sub, tabs, body, stamp, logo) {
     var here = parseHash().path[0] || '';
-    var views = [['#/', 'A stranger', ''], ['#/desk', 'You (the desk)', 'desk'], ['#/me?t=demo-mu', 'A DJ (Mu)', 'me'], ['#/join', 'New sign-up', 'join'], ['#/client?c=demo-lkf', 'A venue', 'client']];
+    var views = [['#/', 'A stranger', ''], ['#/desk', 'You (the desk)', 'desk'], ['#/me?t=demo-mu', 'A DJ (Mu)', 'me'], ['#/me?t=demo-mu&mid=1', 'Mu, mid-set', 'me', '1'], ['#/me?t=demo-mu&mid=2', 'Mu, hitting 50', 'me', '2'], ['#/me?t=demo-clintoncai', 'A Discovery DJ', 'me'], ['#/join', 'New sign-up', 'join'], ['#/client?c=demo-lkf', 'A venue', 'client']];
+    if (SHOW) { var own = '#/me?t=' + STAR.t; views = [[own, STAR.name + '’s page', 'me'], [own + '&mid=1', 'Mid-set', 'me', '1'], [own + '&mid=2', 'Hitting 50 sets', 'me', '2'], ['#/', 'Front page', '']]; }
     app.innerHTML = '<a class="skip" href="#main">Skip to the page</a>' +
-      (DEMO ? '<div class="preview"><div><p>Preview, set to 1 December. Nothing is saved or sent.</p><nav aria-label="Preview as">' + views.map(function (v) { return '<a href="' + v[0] + '"' + (v[2] === here ? ' aria-current="page"' : '') + '>' + v[1] + '</a>'; }).join('') + '</nav></div></div>' : window.RL_TEST ? '<div class="preview"><div><p>Test site 🧪 This isn’t the real roster.' + (here === 'desk' ? ' Every email comes to you and nobody else.' : '') + '</p></div></div>' : '') +
+      (DEMO ? '<div class="preview"><div><p>Preview' + (SHOW ? ' with made-up gigs' : '') + ', set to ' + (midSet ? CLOCKS[midSet][1] : '1 December') + '. Nothing is saved or sent.</p><nav aria-label="Preview as">' + views.map(function (v) { return '<a href="' + v[0] + '" data-mid="' + (v[3] || '') + '"' + (v[2] === here && (v[3] || '') === midSet && (here !== 'me' || !ME || v[0].indexOf(ME.t) > 0) ? ' aria-current="page"' : '') + '>' + v[1] + '</a>'; }).join('') + '</nav></div></div>' : window.RL_TEST ? '<div class="preview"><div><p>Test site 🧪 This isn’t the real roster.' + (here === 'desk' ? ' Every email comes to you and nobody else.' : '') + '</p></div></div>' : '') +
       '<header class="top"><div class="top-in"><div class="brand' + (logo ? ' big' : '') + '"><img src="' + window.RL_LOGO + '" width="960" height="152" alt="Redline Artistry">' + (logo ? '' : '<span>' + esc(sub) + '</span>') + (stamp == null ? '' : '<button class="btn ghost small stamp" id="fresh" aria-label="Updated ' + clock(stamp) + '. Refresh">Updated ' + clock(stamp) + ' ' + ico('refresh') + '</button>') + '</div>' +
       (tabs ? '<nav class="tabs" aria-label="Sections">' + tabs + '</nav>' : '') + '</div></header><main id="main" tabindex="-1">' + (body || '') + '</main>';
     document.title = sub + ' · REDLINE Roster';
     $('.skip').onclick = function (e) { e.preventDefault(); $('#main').focus(); };
+    $$('[data-mid]').forEach(function (a) { a.onclick = function () { previewClock(a.dataset.mid); if (location.hash === a.getAttribute('href')) route_(); }; });
     placeTabs();
     return $('#main');
   }
@@ -1427,12 +1976,12 @@ if (typeof module !== 'undefined') module.exports = RL;
     deskKey = store.get('key') || (DEMO ? 'demo' : '');
     if (!deskKey) return deskDoor();
     var tab = route.path[1] || 'roster';
-    var tabs = [['roster', 'Roster'], ['avail', 'Availability'], ['events', 'Events'], ['people', 'People'], ['month', 'Month end'], ['hours', 'Hours'], ['stats', 'Stats'], ['log', 'Changes'], ['setup', 'Setup']]
+    var tabs = [['roster', 'Roster'], ['avail', 'Availability'], ['events', 'Events'], ['people', 'People'], ['month', 'Month end'], ['hours', 'Hours'], ['stats', 'Stats'], ['awards', 'Awards'], ['log', 'Changes'], ['setup', 'Setup']]
       .map(function (t) { return '<a href="#/desk' + (t[0] === 'roster' ? '' : '/' + t[0]) + '"' + (t[0] === tab ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join('');
     var main = shell('Booking desk', tabs, loading('Spinning up the roster…'), D ? deskAt : null);
     if (D) {
       $('#fresh').onclick = function () { run(this, 'Checking…', reload).then(function (r) { if (r) toast('Up to date'); }); };
-      return ({ roster: deskRoster, avail: deskAvail, events: deskEvents, people: deskPeople, log: deskLog, month: deskMonth, hours: deskHours, stats: deskStats, setup: deskSetup }[tab] || deskRoster)(main);
+      return ({ roster: deskRoster, avail: deskAvail, events: deskEvents, people: deskPeople, log: deskLog, month: deskMonth, hours: deskHours, stats: deskStats, awards: deskAwards, setup: deskSetup }[tab] || deskRoster)(main);
     }
     fetchDesk().then(function () { route_(); }).catch(function (e) {
       if (e.out || /desk key/.test(e.message)) { store.set('key', ''); return deskDoor(e.message); }
@@ -1862,6 +2411,10 @@ if (typeof module !== 'undefined') module.exports = RL;
     });
   }
 
+  /** The month as a fresh record, out of its sleeve once it's really published. */
+  function sleeve(month, v) {
+    return '<div class="drop ' + (v === 'all' ? '' : esc(v)) + '" aria-hidden="true"><div class="out">' + disc() + '</div><div class="sleeve"><b>' + esc(monthOnly(month)) + '</b><span>' + esc(month.slice(0, 4)) + '</span><img src="' + window.RL_LOGO + '" alt=""></div></div>';
+  }
   function publishSheet(month) {
     var all = D.shifts.filter(function (s) { return !s.published && alive(s) && s.date.slice(0, 7) === month; });
     var codes = liveVenues().filter(function (v) { return all.some(function (s) { return s.venue === v.code; }); });
@@ -1881,7 +2434,7 @@ if (typeof module !== 'undefined') module.exports = RL;
         go.onclick = function () {
           var mail = !!(box && box.checked), sent = 0;
           save(go, 'Publishing…', function () { return adm('admin.publish', { month: month, venue: v, notify: mail }).then(function (r) { sent = r.emailed; return r; }); }, null)
-            .then(function (ok) { if (ok) reachOut({ title: 'Tell the crew', intro: 'It’s live' + (sent ? ' and ' + plural(sent, 'person has', 'people have') + ' been emailed' : mail ? ', but the emails <b>didn’t go out</b>' : ', and nobody has been emailed') + '. Here’s one for the group chat.', text: monthOnly(month) + (v === 'all' ? '' : ' at ' + venueName(v)) + ' roster just dropped 🎧\n\nOpen your link, check your sets and hit confirm. Can’t make one? Flag it on there or just message me here.', who: [] }); });
+            .then(function (ok) { if (ok) reachOut({ title: 'Tell the crew', art: sleeve(month, v), intro: 'It’s live' + (sent ? ' and ' + plural(sent, 'person has', 'people have') + ' been emailed' : mail ? ', but the emails <b>didn’t go out</b>' : ', and nobody has been emailed') + '. Here’s one for the group chat.', text: monthOnly(month) + (v === 'EVENTS' ? ' special events' : '') + ' roster' + (v === 'all' || v === 'EVENTS' ? '' : ' at ' + venueName(v)) + ' just dropped 🎧\n\nOpen your link, check your sets and hit confirm. Can’t make one? Flag it on there or just message me here.', who: [] }); });
         };
       };
       $('#pv', sh).onchange = draw; draw();
@@ -2093,7 +2646,7 @@ if (typeof module !== 'undefined') module.exports = RL;
       return v ? '<section class="night" aria-label="' + esc(dl.wd + ' ' + dl.d) + '"><div class="night-head"><h2>' + esc(dl.d) + ' <span>' + esc(dl.wd) + '</span></h2>' + tonightPill(iso) + holPill(iso) + '</div><div class="lanes">' + v + '</div></section>' : '';
     }).join('');
     main.innerHTML = monthBar('Availability for ' + monthName(avMon)) +
-      (!who.length ? '<div class="note"><p>Nobody was asked about ' + esc(monthOnly(avMon)) + ' on here.</p></div>' : '<div class="note' + (wait.length ? '' : ' green') + '"><div class="row spread"><div class="grow"><p><b>' + sent.length + ' of ' + who.length + ' have sent ' + esc(monthOnly(avMon)) + '</b> <span class="muted">· due ' + esc(RL.prettyDate(due)) + '</span></p>' + (wait.length ? '<p class="small">Still to come: ' + esc(wait.map(function (r) { return r.name; }).join(', ')) + '</p>' : '') + '</div>' + (wait.length ? '<button class="btn" id="nudge">' + ico('copy') + 'Copy a nudge</button>' : '') + '</div>' + askLine(avMon) + (DEMO ? '<p class="small muted" style="margin-top:10px">In this preview January’s answers are made up, and only Lance’s and Mu’s are loaded for December.</p>' : '') + '</div>') +
+      (!who.length ? '<div class="note"><p>Nobody was asked about ' + esc(monthOnly(avMon)) + ' on here.</p></div>' : '<div class="note' + (wait.length ? '' : ' green') + '"><div class="row spread"><div class="grow"><p><b>' + sent.length + ' of ' + who.length + ' have sent ' + esc(monthOnly(avMon)) + '</b> <span class="muted">· due ' + esc(RL.prettyDate(due)) + '</span></p>' + (wait.length ? '<p class="small">Still to come: ' + esc(wait.map(function (r) { return r.name; }).join(', ')) + '</p>' : '') + '</div>' + (wait.length ? '<button class="btn" id="nudge">' + ico('copy') + 'Copy a nudge</button>' : '') + '</div>' + askLine(avMon) + (DEMO ? '<p class="small muted" style="margin-top:10px">In this preview January’s answers are made up, and only a couple of DJs’ are loaded for December.</p>' : '') + '</div>') +
       (nights ? nights : '<div class="empty"><p><b>No nights to plan in ' + esc(monthOnly(avMon)) + '</b></p><p class="muted">Try another month.</p></div>') + onTimeHtml();
     $$('[data-m]', main).forEach(function (b) { b.onclick = function () { avMon = addMonths(avMon, +b.dataset.m); deskAvail(main); $('[data-m="' + b.dataset.m + '"]', main).focus({ preventScroll: true }); }; });
     if ($('#nudge', main)) $('#nudge', main).onclick = function () {
@@ -2235,7 +2788,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     openSheet(p.name || 'Add someone', (pending && told ? '<div class="note"><p>' + esc(told) + '</p></div>' : '') + '<div class="stack"><div class="grid2">' + f('name', 'DJ / stage name') + f('aliases', 'Also known as', '', 'e.g. Nam Jamz') + '</div><p class="small muted" id="dupe" role="status"></p>' + (twin ? '<div class="note amber"><p><b>Same email as ' + esc(twin.name) + '</b>, who’s already in People' + (twin.status === 'active' ? '' : ' (not active)') + '. Probably the same person. If so, tap “No thanks” here and tell them to use the page they already have.</p></div>' : '') +
       '<fieldset><legend>What they do</legend><div class="chips">' + ROLES.map(function (r) { return '<button type="button" class="chip" data-role="' + r + '" aria-pressed="' + (groups.indexOf(RL.roleGroup(r)) >= 0) + '">' + r + '</button>'; }).join('') + '</div></fieldset>' +
       '<fieldset><legend>Where you can book them</legend><table class="acc"><tr><th scope="col"><span class="vh">Venue</span></th>' + ROLES.map(function (r) { return '<th scope="col">' + r + '</th>'; }).join('') + '</tr>' + regular().map(function (v) { return '<tr><th scope="row" style="color:var(--text)">' + esc(v.name) + '</th>' + ROLES.map(function (r) { return '<td><label class="tick"><input type="checkbox" data-acc="' + esc(v.code + '|' + r) + '"' + (on(v.code, r) ? ' checked' : '') + '><span class="vh">' + esc(r + ' at ' + v.name) + '</span></label></td>'; }).join('') + '</tr>'; }).join('') + '</table><p class="small muted">Special events don’t need a tick. You choose who to ask for each one.</p></fieldset>' +
-      f('blocked', 'Never book them at', '', 'e.g. Spiegel Haus') + '<div class="grid2">' + f('realName', 'Real name') + f('instagram', 'Instagram') + '</div><div class="grid2">' + f('email', 'Email', 'email') + f('phone', 'Phone', 'tel') + '</div><p class="small warn" id="dupmail" role="status"></p>' + f('genres', 'Genres') + '<label class="f">Private notes (only you see these)<textarea data-k="notes">' + esc(p.notes || '') + '</textarea></label>' +
+      f('blocked', 'Never book them at', '', 'e.g. Spiegel Haus') + '<div class="grid2">' + f('realName', 'Real name') + f('instagram', 'Instagram') + '</div><div class="grid2">' + f('email', 'Email', 'email') + f('phone', 'Phone', 'tel') + '</div><p class="small warn" id="dupmail" role="status"></p>' + f('genres', 'Genres') + (D.people.some(function (x) { return x.birthday != null; }) ? bdayHtml(p.birthday) : '') + '<label class="f">Private notes (only you see these)<textarea data-k="notes">' + esc(p.notes || '') + '</textarea></label>' +
       (pending ? '' : '<label class="f">Status<select data-k="status">' + [['active', 'On the roster'], ['guest', 'Guest: one-offs only'], ['inactive', 'Not active']].map(function (s) { return '<option value="' + s[0] + '"' + (p.status === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></label><div id="still"></div>') +
       '</div><div class="sheet-foot row">' + (pending ? '<button class="btn go grow" id="approve">Approve</button><button class="btn" id="no">Decide later</button><button class="btn ghost" id="nope">No thanks</button>' : '<button class="btn go wide" id="save">Save</button>') + '</div>', function (sh) {
       $$('[data-role]', sh).forEach(function (b) { b.onclick = function () { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); sh._dirty = true; }; });
@@ -2247,7 +2800,7 @@ if (typeof module !== 'undefined') module.exports = RL;
       var still = function () { var go = $('#save', sh), hit = ahead.length && st.value === 'inactive'; $('#still', sh).innerHTML = hit ? '<div class="note amber" role="alert"><p><b>' + esc(p.name) + ' is still on ' + plural(ahead.length, 'set') + ':</b> ' + ahead.slice(0, 5).map(function (s) { return '<span class="nw">' + esc(RL.prettyDate(s.date)) + '</span>'; }).join(', ') + (ahead.length > 5 ? ' and ' + (ahead.length - 5) + ' more' : '') + '.</p><p class="small">They stay on until you put someone else on, and their own page stops working.</p></div>' : ''; go.textContent = hit ? 'Save, I’ll sort those sets' : 'Save'; };
       if (st) st.onchange = still;
       var collect = function (status) {
-        var o = {}; if (p.id) o.id = p.id; $$('[data-k]', sh).forEach(function (i) { o[i.dataset.k] = i.value.trim(); }); if (status) o.status = status;
+        if (!bdayOk(sh)) return null; var o = {}; if (p.id) o.id = p.id; $$('[data-k]', sh).forEach(function (i) { o[i.dataset.k] = i.value.trim(); }); if (status) o.status = status;
         if (!o.name) { toast('Add a name first', true); return null; }
         var had = RL.splitList(p.roles), roles = []; $$('[data-role][aria-pressed="true"]', sh).forEach(function (b) { var g = RL.roleGroup(b.dataset.role), same = had.filter(function (r) { return RL.roleGroup(r) === g; }); roles = roles.concat(same.length ? same : [b.dataset.role]); });
         if (!roles.length) { toast('Pick at least one thing they do', true); return null; }
@@ -2541,22 +3094,25 @@ if (typeof module !== 'undefined') module.exports = RL;
   var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var promoSlot = function (s, name) { return { assignedDJ: name, setTime: RL.prettyTime(s.start) + ' - ' + (s.end ? RL.prettyTime(s.end) : 'close'), day: RL.weekday(s.date), dateLabel: +s.date.slice(8) + ' ' + MON[+s.date.slice(5, 7) - 1] }; };
   /** Draws a card and shows it as a picture you can press and hold. o = { type, venue: 'LKF'|'DISC', data, name } */
-  function drawCard(box, o, format) {
-    box.innerHTML = loading('Spinning up your pic…');
-    return loadPromo().then(function () { return PromoCards.card(o.type, o.venue.toLowerCase(), o.data, format); }).then(function (svg) {
-      return new Promise(function (ok, no) {
-        var size = format === 'post' ? [1080, 1350] : [1080, 1920], img = new Image();
-        img.onload = function () { var c = document.createElement('canvas'); c.width = size[0]; c.height = size[1]; c.getContext('2d').drawImage(img, 0, 0, size[0], size[1]); try { ok(c.toDataURL('image/png')); } catch (e) { no(e); } c.width = c.height = 0; /* older iPhones run out of room for these */ };
-        img.onerror = function () { no(new Error('That card didn’t draw. Try again.')); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  function drawCard(box, o, format) { return showPic(box, function () { return PromoCards.card(o.type, o.venue.toLowerCase(), o.data, format); }, format === 'post' ? [1080, 1350] : [1080, 1920], o.name); }
+  /** Any drawing, as a picture to keep. Asked for something else meanwhile? The newer one wins. */
+  function showPic(box, make, size, title) {
+    var o = { name: title }, turn = box._turn = (box._turn || 0) + 1; box.innerHTML = loading('Spinning up your pic…');
+    var draw = function (svg) { return new Promise(function (ok, no) { var img = new Image(); img.onload = function () { ok(img); }; img.onerror = function () { no(new Error('That card didn’t draw. Try again.')); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }); };
+    return loadPromo().then(make).then(function (r) { // the card, or { svg, pic, at [x, y, size], top }: a picture that goes on it, and what goes over that
+      return Promise.all([draw(r.svg || r), r.top && draw(r.top)]).then(function (l) {
+        var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = size[0]; c.height = size[1]; x.drawImage(l[0], 0, 0, size[0], size[1]);
+        if (r.pic) { x.imageSmoothingQuality = 'high'; x.drawImage(r.pic, r.at[0], r.at[1], r.at[2], r.at[2]); x.drawImage(l[1], 0, 0, size[0], size[1]); }
+        var png = c.toDataURL('image/png'); c.width = c.height = 0; /* older iPhones run out of room for these */ return png;
       });
     }).then(function (png) {
-      box.innerHTML = '<img class="promo-shot" src="' + png + '" alt="' + esc(o.name) + '"><p class="small muted" style="text-align:center;margin-inline:auto">Press and hold the picture to save it. On a computer, right-click it.</p>' + (FRAMED ? '' : '<button class="btn go wide" id="dl">Save or share the picture</button>');
+      if (box._turn !== turn) return; box.innerHTML = '<img class="promo-shot" src="' + png + '" alt="' + esc(o.name) + '"><p class="small muted" style="text-align:center;margin-inline:auto">Press and hold the picture to save it. On a computer, right-click it.</p>' + (FRAMED ? '' : '<button class="btn go wide" id="dl">Save or share the picture</button>');
       if ($('#dl', box)) $('#dl', box).onclick = function () { var b = this; run(b, 'Saving…', function () { // straight from the tap: iPhones refuse to share after a wait
         var name = o.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png', raw = atob(png.split(',')[1]), bytes = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i); var file = new File([bytes], name, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) return navigator.share({ files: [file] }).then(function () { return true; }, function (e) { if (e.name !== 'AbortError') throw new Error('Your phone wouldn’t share it. Press and hold the picture to save it instead.'); return true; });
         var a = document.createElement('a'); a.href = png; a.download = name; document.body.appendChild(a); a.click(); a.remove(); return Promise.resolve(true);
       }); };
-    }).catch(function (e) { box.innerHTML = '<div class="note red"><p>' + esc(e.message) + '</p></div>'; });
+    }).catch(function (e) { if (box._turn === turn) box.innerHTML = '<div class="note red"><p>' + esc(e.message) + '</p></div>'; });
   }
   function promoSheet() {
     var venues = regular().filter(function (v) { return ['LKF', 'DISC'].indexOf(v.code) >= 0; }), pick = { v: venues[0] && venues[0].code, type: 'week', f: 'story' }, start = deskView === 'week' ? deskWeek : mondayOf(tonight()), month = deskView === 'month' ? deskMon : RL.isoFromDayNum(RL.dayNum(start) + 3).slice(0, 7);
@@ -2579,6 +3135,246 @@ if (typeof module !== 'undefined') module.exports = RL;
       draw();
     });
   }
+  // ================================================================ THE SET COUNTER AND AWARDS
+  // What counts and what it looks like is in awards.js. This is where it goes on the page.
+  var niceDay = function (d) { return d ? RL.prettyDate(d).slice(4) + (d.slice(0, 4) === tonight().slice(0, 4) ? '' : ' ' + d.slice(0, 4)) : ''; };
+  var METAL = ['Bronze', 'Silver', 'Gold', 'Platinum'];
+  // A sleeve whose painting won't load (bad signal at the venue, say) gets the drawn one.
+  document.addEventListener('error', function (e) { var g = e.target && e.target.closest && e.target.closest('[data-painted]'); if (g) AW.fallBack(g); }, true);
+  /** A DJ's own numbers, worked out from what the roster sent. */
+  function myCount() {
+    return AW.count(ME.awards.tape, { now: nowMin(), from: ME.awards.from, reach: AW.reach(ME.venues.map(function (v) { return v.code; }), ME.slots, ME.asked.length || ME.events.length), venues: ME.venues, birthday: ME.person.birthday, holidays: HO(), kept: ME.awards.kept });
+  }
+  var started = function () { return ME.awards.from + '-01' <= tonight(); };
+  function bar(part) { return '<span class="lbar" aria-hidden="true"><i style="width:' + Math.max(2, Math.round(100 * Math.min(1, part))) + '%"></i></span>'; }
+  function levelBar(c) { var was = c.level ? c.level.n : 0; return bar((c.count - was) / (c.next.n - was)); }
+  /** One line under the next gig. Tap it for the crate. */
+  function tallyLine() {
+    if (!ME.awards) return ''; var c = myCount(), L = c.level || c.next;
+    return '<a class="tally" href="' + meUrl(ME.t, 'awards') + '">' + AW.art({ kind: 'level', n: L.n, vinyl: L.vinyl, on: !!c.level }) + '<span class="grow"><b>' + (c.count ? plural(c.count, 'set') : started() ? 'Your set counter’s at zero' : 'Your set counter starts ' + esc(niceDay(c.from))) + '</b><span class="small muted">' + (c.count ? c.next.togo + ' to go till ' + esc(c.next.name) : 'First one gets you ' + esc(c.next.name) + ' 🎧') + '</span>' + (c.count ? levelBar(c) : '') + '</span>' + ico('right') + '</a>';
+  }
+  function awTile(a) {
+    var small = a.on ? (a.edge ? a.edge + (a.night ? ' · ' : '') : '') + niceDay(a.night) : a.kind === 'level' ? plural(a.n, 'set') : a.kind === 'white' ? 'A secret one' : a.until ? 'Till ' + niceDay(a.until) : a.tile || AW.progress(a) || a.how.replace(/\.$/, '');
+    return '<li><button class="aw" data-aw="' + esc(a.id) + '">' + AW.art(a) + '<b>' + esc(a.name) + '</b><span>' + (a.on ? '<span class="vh">Got it. </span>' : '') + esc(small) + '</span></button></li>';
+  }
+  /** Somebody's whole crate. The same on their own page and on the desk. */
+  function crateHtml(c) {
+    var kind = function (k) { return c.items.filter(function (a) { return k.indexOf(a.kind) >= 0; }); }, on = function (a) { return a.on; }, off = function (a) { return !a.on; };
+    var wonFirst = function (l) { return l.filter(on).sort(function (a, b) { return a.night < b.night ? 1 : -1; }).concat(l.filter(off)); };
+    var grid = function (title, words, l) { return l.length ? '<section class="block"><h2>' + title + '</h2>' + (words ? '<p class="muted">' + words + '</p>' : '') + '<ul class="crate">' + l.map(awTile).join('') + '</ul></section>' : ''; };
+    var drops = kind(['drop']);
+    return grid('From Buttons', '', c.made.slice().reverse()) + grid('Around right now', 'Only here for a little while, then they’re gone.', drops.filter(off)) +
+      grid('Special ones', '', wonFirst(kind(['sleeve', 'secret', 'white']).concat(drops.filter(on)))) + grid('Levels', '', c.levels);
+  }
+  /** One award up close: the picture, how you get it, how far along. */
+  function awardSheet(a, mine, deckIt) {
+    var tiers = a.steps && a.steps.length > 1, done = a.on && a.goal == null, far = !(a.on && !a.steps) && a.goal > 1;
+    openSheet(a.name, '<div class="aw-big">' + AW.art(a, true) + '</div>' + (a.on && !tiers ? '<p class="good aw-mid">' + ico('check') + ' ' + (mine ? 'Yours' : 'Theirs') + (a.night ? ' since ' + esc(niceDay(a.night)) : '') + '</p>' : '') +
+      (a.how && !(tiers && done) ? '<p class="aw-mid how-to">' + (tiers && a.tier ? '<b>Next up, ' + METAL[a.tier].toLowerCase() + '.</b> ' : '') + esc(a.how) + '</p>' : '') + (tiers && done ? '<p class="good aw-mid">The full set 🏆</p>' : '') + (a.until ? '<p class="warn aw-mid">Only around till ' + esc(niceDay(a.until)) + '.</p>' : '') +
+      (far ? '<div class="aw-far">' + bar(a.value / a.goal) + '<p class="small muted">' + esc(AW.progress(a)) + (a.goal > a.value ? ', ' + AW.comma(Math.ceil(a.goal - a.value)) + ' to go' : '') + '</p></div>' : '') +
+      (tiers ? '<ul class="steps">' + a.steps.map(function (n, i) { var got = i < a.tier; return '<li' + (got ? ' class="got"' : '') + '><b>' + METAL[i] + '</b><span>' + esc(AW.comma(n) + ' ' + (n === 1 ? a.unit : a.units || a.unit + 's')) + '</span><span>' + (got ? ico('check') + '<span class="vh">Got it</span> ' + esc(niceDay(a.dates[i])) : '') + '</span></li>'; }).join('') + '</ul>' : '') +
+      (a.on && mine ? '<button class="btn go wide" id="show" style="margin-top:18px">Show it off</button>' : '') + (deckIt && a.on && a.kind === 'level' ? '<button class="btn wide" id="deckit" style="margin-top:10px">Put it on the deck</button>' : ''), function (sh) { if ($('#show', sh)) $('#show', sh).onclick = function () { showOff(a); }; if ($('#deckit', sh)) $('#deckit', sh).onclick = function () { closeSheet(true); deckIt(a); }; });
+  }
+  function bindCrate(el, c, mine, deckIt) { $$('[data-aw]', el).forEach(function (b) { b.onclick = function () { var a = c.levels.concat(c.items, c.made).filter(function (x) { return x.id === b.dataset.aw; })[0]; if (a) awardSheet(a, mine, deckIt); }; }); }
+  /** An award's painting, ready to go on a picture. Nothing if it's a drawn one, or it won't load. */
+  function painting(a) {
+    var f = AW.file(a); if (!f) return Promise.resolve(null);
+    return fetch(f).then(function (r) { if (!r.ok) throw new Error('no picture'); return r.blob(); }).then(function (b) { return new Promise(function (ok, no) { var i = new Image(), u = URL.createObjectURL(b); i.onload = function () { ok(i); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); }; i.onerror = no; i.src = u; }); }).catch(function () { return null; });
+  }
+  function showOff(a) {
+    var f = 'story'; openSheet('Show it off', '<span class="seg" role="group" aria-label="Shape"><button data-f="story" aria-pressed="true">Story</button><button data-f="post" aria-pressed="false">Post</button></span><div id="shot" style="margin-top:14px"></div>', function (sh) {
+      var draw = function () { var H = f === 'post' ? 1350 : 1920; showPic($('#shot', sh), function () { return Promise.all([PromoCards.fonts(['PromoAnton', 'PromoBarlow']), painting(a)]).then(function (r) { var svg = AW.card(a, ME.person.name, 1080, H, r[0], PromoCards.fit); return r[1] ? { svg: svg, pic: r[1], at: AW.cardAt(1080, H), top: AW.cardTop(a, 1080, H) } : svg; }); }, [1080, H], ME.person.name + ' ' + a.name + ' ' + f); };
+      $$('[data-f]', sh).forEach(function (b) { b.onclick = function () { f = b.dataset.f; $$('[data-f]', sh).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); draw(); }; }); draw();
+    });
+  }
+  var record = ''; // the one they've put on the deck, till the page is closed
+  function meAwards(main) {
+    if (!ME.awards) return meSets(main); var c = myCount(), got = c.levels.filter(function (a) { return a.on; }), on = got.filter(function (a) { return a.id === record; })[0] || got[got.length - 1];
+    main.innerHTML = '<div class="crate-top"><div class="deck-in">' + turntable(on && AW.platter(on)) + '<p class="small muted on-deck" role="status">Press play 🔊 Then give it a scratch.</p></div><div class="grow"><h1>' + (c.level ? esc(c.level.name) : 'Your crate') + '</h1><p class="big">' + plural(c.count, 'set') + '</p>' + levelBar(c) + '<p class="muted">' + (c.count ? c.next.togo + ' to go till ' + esc(c.next.name) : started() ? 'First set gets you ' + esc(c.next.name) + ' 🎧' : 'Counting starts ' + esc(niceDay(c.from)) + ' 🎧') + '</p></div></div>' +
+      '<p>Tap any of these to see how you get it. A set counts once you’ve played it. Just between you and Buttons 🤫</p>' + crateHtml(c) + (started() ? '<p class="small muted" style="margin-top:28px">Counting since ' + esc(niceDay(c.from)) + '.</p>' : '');
+    var tt = $('.tt', main), deck = spinUp(tt); if (!deck) $('.on-deck', main).remove();
+    bindCrate(main, c, true, deck && function (a) {
+      record = a.id; deck.swap(AW.platter(a)); $('.on-deck', main).innerHTML = 'On the deck: <b>' + esc(a.name) + '</b>'; window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); $('.tt-go', tt).focus({ preventScroll: true });
+    });
+  }
+
+  // ---------------------------------------------------------------- achievement unlocked
+  var seenKey = function () { return 'seen.' + ME.person.id; };
+  /** Tell the roster they've seen these, so they pop up once and not on every phone. If it can't get through, it's sent next time. */
+  function sawIt(list) {
+    var rows = [], ids = []; list.forEach(function (a) { rows = rows.concat(AW.toKeep(a)); ids = ids.concat(a.ids); });
+    var had = (store.get(seenKey()) || '').split(' ').filter(Boolean); if (!DEMO) store.set(seenKey(), had.concat(ids.filter(function (i) { return had.indexOf(i) < 0; })).slice(-400).join(' '));
+    rows.forEach(function (r) { var k = r.award === 'made' && ME.awards.kept.filter(function (x) { return x.id === r.id; })[0]; if (k) k.seen = '1'; else ME.awards.kept.push({ id: '', award: r.award, night: r.night, seen: '1' }); });
+    api('me.awards', { t: ME.t, seen: rows }).catch(function () { /* next time */ });
+  }
+  /** Something new since last time? Never in the middle of a set, and never over the top of anything else. */
+  function celebrate() {
+    if (!ME || !ME.awards || $('.sheet') || typing() || ME.shifts.some(function (s) { return RL.phase(s, nowMin()) === 'now'; })) return;
+    var had = DEMO ? [] : (store.get(seenKey()) || '').split(' '), all = myCount().fresh, seen = function (a) { return a.ids.every(function (i) { return had.indexOf(i) >= 0; }); }, old = all.filter(seen), fresh = all.filter(function (a) { return !seen(a); });
+    if (old.length) sawIt(old); if (!fresh.length) return;
+    var t = ME.t; setTimeout(function () { if (ME && ME.t === t && !$('.sheet') && !typing() && $('.hey, .crate-top') && !$('[aria-busy="true"]')) unlocked(fresh, 0); }, 550);
+  }
+  function unlocked(list, i) {
+    var a = list[i], more = i < list.length - 1, bits = ''; for (var k = 0; k < 16; k++) bits += '<i style="--k:' + k + '"></i>';
+    sawIt([a]);
+    openSheet(a.kind === 'made' ? 'Buttons gave you this one 🏆' : 'Achievement unlocked 🏆', '<div class="win"><div class="win-art"><span class="win-bits" aria-hidden="true">' + bits + '</span>' + AW.art(a, true) + '</div><p class="win-name">' + esc(a.name) + '</p><p class="muted">' + esc(AW.line(a)) + '</p></div><div class="acts"><button class="btn go" id="nice">' + (more ? 'Next one 👀' : 'Nice 🙌') + '</button><button class="btn" id="show">Show it off</button></div>' + (list.length > 1 ? '<p class="small muted aw-mid" style="margin-top:12px">' + (i + 1) + ' of ' + list.length + '</p>' : ''), function (s) {
+      $('#nice', s).onclick = function () { if (more) return unlocked(list, i + 1); closeSheet(true); }; $('#show', s).onclick = function () { showOff(a); };
+    });
+  }
+
+  // ---------------------------------------------------------------- a birthday: a day and a month, no year
+  function bdayHtml(v) {
+    v = AW.birthday(v); var opt = function (x, words, on) { return '<option value="' + x + '"' + (on ? ' selected' : '') + '>' + words + '</option>'; }, d = opt('', 'Day'), m = opt('', 'Month');
+    for (var i = 1; i <= 31; i++) d += opt(('0' + i).slice(-2), i, +v.slice(3) === i);
+    MON.forEach(function (n, j) { m += opt(('0' + (j + 1)).slice(-2), n, +v.slice(0, 2) === j + 1); });
+    return '<fieldset class="bday"><legend>Birthday 🎂 (optional)</legend><div class="row"><select class="in" aria-label="Birthday, day" data-bd>' + d + '</select><select class="in" aria-label="Birthday, month" data-bm>' + m + '</select></div><input type="hidden" data-k="birthday" value="' + v + '"></fieldset>';
+  }
+  /** False while it's half filled in, or there's no such day. */
+  function bdayOk(el) {
+    var b = $('.bday', el); if (!b) return true;
+    var d = $('[data-bd]', b).value, m = $('[data-bm]', b).value, v = m && d ? AW.birthday(m + '-' + d) : ''; $('[data-k="birthday"]', b).value = v;
+    if (v || !d && !m) return true; toast(d && m ? 'There’s no ' + +d + ' ' + MON[+m - 1] : 'Pick a day and a month for the birthday, or leave both blank', true); return false;
+  }
+
+  // ---------------------------------------------------------------- the desk's side of it
+  var awards = null, awardsOf = null, AHEAD = 14;
+  function deskCount(p, now) {
+    var acc = D.access.filter(function (a) { return a.personId === p.id && a.allowed !== 'no' && regular().some(function (v) { return v.code === a.venue; }); }), slots = D.slots.filter(function (s) { return acc.some(function (a) { return a.venue === s.venue && RL.roleGroup(a.role) === RL.roleGroup(s.role); }); });
+    return AW.count(awards.tapes[p.id], { now: now, from: awards.from, reach: AW.reach(acc.map(function (a) { return a.venue; }), slots, D.events.some(function (e) { return e.date >= tonight() && RL.splitList(e.invites).indexOf(p.id) >= 0; })), venues: regular(), birthday: p.birthday, holidays: HO(), kept: awards.kept.filter(function (r) { return r.personId === p.id; }) });
+  }
+  /** Every single thing somebody has, a line each, so two days can be compared. */
+  function haul(c) {
+    var o = {}; c.levels.concat(c.items).forEach(function (a) {
+      if (a.on && a.steps) a.dates.slice(0, a.tier).forEach(function (d, k) { o[a.id.split(':')[0] + ':' + (k + 1)] = { a: Object.assign({}, a, { tier: k + 1, edge: a.steps.length > 1 ? METAL[k] : '' }), night: d }; });
+      else if (a.on) o[a.id] = { a: a, night: a.night };
+    }); return o;
+  }
+  function deskAwards(main) {
+    if (!awards || awardsOf !== D) {
+      main.innerHTML = loading('Digging through the crates…'); var of = D;
+      return adm('admin.awards', {}).then(function (r) { awards = r; awardsOf = of; if (main.isConnected && parseHash().path[1] === 'awards') deskAwards(main); }).catch(function (e) {
+        if (!main.isConnected) return; if (/out of date/.test(e.message)) { main.innerHTML = '<h1>Awards</h1><div class="note amber"><p><b>One more step to switch this on.</b></p><p>The roster sheet needs the newest code pasted in. Claude has the steps.</p></div>'; return; } loadFail(main, e, function () { deskAwards(main); });
+      });
+    }
+    var n = nowMin(), first = awards.from + '-01', plays = function (p) { return D.access.some(function (a) { return a.personId === p.id && a.allowed !== 'no' && regular().some(function (v) { return v.code === a.venue; }); }); };
+    var crew = D.people.filter(function (p) { return p.status === 'active' && awards.tapes[p.id]; }).map(function (p) { return { p: p, c: deskCount(p, n) }; }).filter(function (x) { return x.c.count || x.c.got || plays(x.p); }).sort(function (a, b) { return az(a.p.name, b.p.name); }), soon = [];
+    crew.forEach(function (x) { var was = haul(x.c), then = haul(deskCount(x.p, n + AHEAD * 1440)); Object.keys(then).forEach(function (id) { if (!was[id] && then[id].night >= tonight() && then[id].a.art !== 'dot') soon.push({ who: x.p, a: then[id].a, night: then[id].night }); }); });
+    soon.sort(function (a, b) { return a.night < b.night ? -1 : a.night > b.night ? 1 : az(a.who.name, b.who.name); });
+    var made = awards.kept.filter(function (r) { return r.award === 'made' && person(r.personId); }).reverse(), kinds = {}; made.forEach(function (r) { var k = [r.name, r.art, r.colour].join('|'); kinds[k] = kinds[k] || r; });
+    main.innerHTML = '<div class="bar"><h1>Awards</h1><button class="btn go" id="make">' + ico('plus') + 'Make an award</button></div><p class="muted">' + (first <= tonight() ? 'Counting since ' + esc(niceDay(first)) + '.' : 'Everyone starts at zero on ' + esc(niceDay(first)) + '.') + ' DJs only ever see their own, and nobody gets an email about it.</p>' +
+      '<section class="block"><h2>Coming up</h2>' + (soon.length ? '<p class="muted small">If they play the sets they’re on in the next two weeks. A nice one to shout out on the night.</p><ul class="list card soon">' + soon.map(function (x) { return '<li class="row">' + AW.art(x.a) + '<span class="grow"><b>' + esc(x.who.name) + '</b> gets <b>' + esc(x.a.name) + '</b>' + (x.a.edge ? ' (' + x.a.edge.toLowerCase() + ')' : '') + '<br><span class="small muted">' + esc(RL.prettyDate(x.night)) + ' · ' + esc(AW.line(Object.assign({}, x.a, { edge: '' }))) + '</span></span></li>'; }).join('') + '</ul>' : '<p class="muted">Nobody’s about to hit one in the next two weeks.</p>') + '</section>' +
+      '<section class="block"><h2>The crew</h2><p class="muted small">A to Z. Tap a name for their crate.</p>' + wide('The crew', '<tr><th>Who</th><th class="r">Sets</th><th>Level</th><th class="r">Awards</th></tr>' + crew.map(function (x) { return '<tr><td><button class="btn ghost name" data-crate="' + esc(x.p.id) + '">' + esc(x.p.name) + '</button></td><td class="r num">' + x.c.count + '</td><td>' + (x.c.level ? esc(x.c.level.name) : '<span class="muted">–</span>') + '</td><td class="r num">' + (x.c.got - x.c.levels.filter(function (a) { return a.on; }).length || '<span class="muted">0</span>') + '</td></tr>'; }).join('')) + '</section>' +
+      (made.length ? '<section class="block"><h2>Handed out by you</h2><ul class="list card soon">' + made.map(function (r) { return '<li class="row">' + AW.art({ kind: 'made', on: true, art: r.art, colour: r.colour }) + '<span class="grow"><b>' + esc(r.name) + '</b> to ' + esc(pname(r.personId)) + '<br><span class="small muted">' + esc(niceDay(r.night)) + (r.line ? ' · ' + esc(r.line) : '') + '</span></span><button class="btn ghost" data-take="' + esc(r.id) + '" aria-label="Take back ' + esc(r.name + ' from ' + pname(r.personId)) + '">Take back</button></li>'; }).join('') + '</ul></section>' : '') +
+      '<details class="block" id="every"><summary>Every award and how to get it</summary><p class="muted">DJs only see the ones they could get at the places they play. The secret one shows as a white label till they’ve got it.</p><ul class="crate all">' + AW.every({ today: tonight(), from: awards.from, holidays: HO() }).map(function (a) { return '<li>' + AW.art(a) + '<b>' + esc(a.name) + '</b><span>' + esc(a.how) + (a.kind === 'secret' ? ' Secret.' : a.kind === 'drop' ? ' Limited time.' : '') + '</span></li>'; }).join('') + '</ul></details>';
+    $('#make', main).onclick = function () { makeSheet(Object.keys(kinds).map(function (k) { return kinds[k]; })); };
+    $$('[data-crate]', main).forEach(function (b) { b.onclick = function () {
+      var x = crew.filter(function (y) { return y.p.id === b.dataset.crate; })[0];
+      openSheet(x.p.name + '’s crate', '<p class="muted">' + plural(x.c.count, 'set') + (x.c.level ? ', ' + esc(x.c.level.name) : '') + '. ' + x.c.next.togo + ' to go till ' + esc(x.c.next.name) + '.</p>' + crateHtml(x.c), function (sh) { bindCrate(sh, x.c, false); });
+    }; });
+    $$('[data-take]', main).forEach(function (b) { b.onclick = function () {
+      var r = made.filter(function (x) { return x.id === b.dataset.take; })[0];
+      openSheet('Take it back?', '<p><b>' + esc(r.name) + '</b> comes out of ' + esc(pname(r.personId)) + '’s crate. They don’t get told.</p><div class="row" style="margin-top:14px"><button class="btn go" id="y">Take it back</button><button class="btn" id="n">Leave it</button></div>', function (sh) {
+        $('#n', sh).onclick = function () { closeSheet(true); };
+        $('#y', sh).onclick = function () { run(this, 'Taking it back…', function () { return adm('admin.takeAward', { id: r.id }); }).then(function (ok) { if (!ok) return; awards.kept = awards.kept.filter(function (x) { return x.id !== r.id; }); closeSheet(true); deskAwards(main); toast('Taken back'); }); };
+      });
+    }; });
+  }
+  function makeSheet(before) {
+    var a = { kind: 'made', on: true, art: 'trophy', colour: 'red' }, to = [], folk = D.people.filter(function (p) { return p.status === 'active'; }).sort(function (x, y) { return az(x.name, y.name); });
+    openSheet('Make an award', '<div class="stack"><div class="make-top"><div id="pic"></div><div class="stack"><label class="f">What’s it called?<input id="an" maxlength="28" placeholder="e.g. Saved the Night"></label><label class="f">What’s it for? (optional)<input id="al" maxlength="70" placeholder="e.g. Drove in with an hour’s notice"></label></div></div>' +
+      (before.length ? '<fieldset><legend>Or give one of yours again</legend><div class="chips">' + before.slice(0, 8).map(function (r, i) { return '<button type="button" class="chip" data-old="' + i + '">' + esc(r.name) + '</button>'; }).join('') + '</div></fieldset>' : '') +
+      '<fieldset><legend>Picture</legend><div class="pics">' + Object.keys(AW.PICS).map(function (k) { return '<button type="button" data-pic="' + k + '" aria-label="' + AW.PICS[k][0] + '">' + AW.art({ kind: 'made', on: true, art: k, colour: 'black' }) + '</button>'; }).join('') + '</div></fieldset>' +
+      '<fieldset><legend>Colour</legend><div class="pics cols">' + Object.keys(AW.COLOURS).map(function (k) { return '<button type="button" data-col="' + k + '" aria-label="' + AW.COLOURS[k][2] + '" style="--c:' + AW.COLOURS[k][0] + '"></button>'; }).join('') + '</div></fieldset>' +
+      '<fieldset><legend>Who gets it?</legend><div class="chips">' + folk.map(function (p) { return '<button type="button" class="chip" data-to="' + esc(p.id) + '">' + esc(p.name) + '</button>'; }).join('') + '</div></fieldset></div><div class="sheet-foot"><button class="btn go wide" id="give">Give it out</button></div>', function (sh) {
+      var mark = function (k, on) { $$('[data-' + k + ']', sh).forEach(function (b) { b.setAttribute('aria-pressed', String(on(b.dataset[k]))); }); };
+      var draw = function () {
+        $('#pic', sh).innerHTML = AW.art(a); mark('pic', function (v) { return v === a.art; }); mark('col', function (v) { return v === a.colour; }); mark('to', function (v) { return to.indexOf(v) >= 0; });
+        $('#give', sh).textContent = !to.length ? 'Give it out' : 'Give it to ' + (to.length > 2 ? to.length + ' people' : to.map(pname).join(' and '));
+      }, each = function (k, fn) { $$('[data-' + k + ']', sh).forEach(function (b) { b.onclick = function () { fn(b.dataset[k]); sh._dirty = true; draw(); }; }); };
+      draw(); each('pic', function (v) { a.art = v; }); each('col', function (v) { a.colour = v; }); each('to', function (v) { var i = to.indexOf(v); if (i < 0) to.push(v); else to.splice(i, 1); });
+      each('old', function (v) { var r = before[+v]; a.art = r.art; a.colour = r.colour; $('#an', sh).value = r.name; $('#al', sh).value = r.line || ''; });
+      $('#give', sh).onclick = function () {
+        var name = $('#an', sh).value.trim(), line = $('#al', sh).value.trim(); if (!name) { toast('Give it a name first', true); return $('#an', sh).focus(); } if (!to.length) return toast('Pick who gets it', true);
+        run(this, 'Handing it over…', function () { return adm('admin.giveAward', { award: { name: name, line: line, art: a.art, colour: a.colour }, to: to }); }).then(function (r) {
+          if (!r) return; awards.kept = awards.kept.concat(r.kept); var names = to.map(pname); closeSheet(true); deskAwards($('#main'));
+          reachOut({ title: 'It’s in ' + (names.length > 1 ? 'their crates' : names[0] + '’s crate') + ' 🏆', art: '<span class="given">' + AW.art(a) + '</span>', intro: 'They’ll see it next time they open their page. Want to tell them now?', text: (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]) + ', you just got an award 🏆\n\n“' + name + '”' + (line ? '\n' + line : '') + '\n\nIt’s in your crate, on your roster page 🎧', who: names });
+        });
+      };
+    }, true);
+  }
+
+  // ================================================================ THE DECK
+  // A turntable you can play: at the top of the Awards tab with a DJ's own record on it, and on the front door. It sits still
+  // until somebody presses play. Then the needle drops and the beat starts (beat.js), and whatever the platter does you hear:
+  // the slider, a hand on the record, and the motor winding down when it's stopped.
+  /** on = what AW.platter() gives for a record they've won. Without it, the house record. */
+  function turntable(on) {
+    var X = 'stroke-linecap="round" fill="none"';
+    return '<div class="tt"><svg class="tt-top" viewBox="0 0 360 184" aria-hidden="true"><defs><linearGradient id="ttp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A2D31"/><stop offset=".55" stop-color="#261C1F"/><stop offset="1" stop-color="#1D1518"/></linearGradient></defs>' +
+      '<rect x="1" y="1" width="358" height="182" rx="16" fill="url(#ttp)" stroke="#5A484D" stroke-width="1.2"/><g fill="#140E10" stroke="#4A3B40"><circle cx="16" cy="16" r="4"/><circle cx="344" cy="16" r="4"/><circle cx="16" cy="168" r="4"/><circle cx="344" cy="168" r="4"/></g>' +
+      '<circle cx="104" cy="92" r="82" fill="#0F0A0C"/><circle cx="104" cy="92" r="79.5" fill="#6F5D62"/><circle cx="104" cy="92" r="79.5" fill="none" stroke="#2A2023" stroke-width="3" stroke-dasharray="1.6 3.394"/>' +
+      '<rect x="329" y="62" width="6" height="92" rx="3" fill="#0F0A0C" stroke="#4A3B40"/><path d="M322 108h4M338 108h4M323 85h3M323 131h3M338 85h3M338 131h3M328 53h8M328 163h8M332 159v8" stroke="#8E7A80" ' + X + '/><circle class="tt-lock" cx="313" cy="108" r="2.6"/>' +
+      '<circle cx="262" cy="44" r="25" fill="#1A1215" stroke="#5A484D"/><circle cx="262" cy="44" r="17" fill="#33282C" stroke="#6B5A5F"/></svg>' +
+      '<div class="rec-in" aria-hidden="true"><div class="shine">' + (on ? on.still : '') + '</div><div class="rec">' + (on ? on.turns : disc()) + '</div></div>' +
+      '<svg class="tt-arm" viewBox="0 0 360 184" aria-hidden="true"><g><path d="M262 44V19" stroke="#A8979C" stroke-width="5" ' + X + '/><rect x="253" y="11" width="18" height="17" rx="3" fill="#D8CCC8"/><path d="M262 44v52c0 15-8 18-8 31v25" stroke="#D8CCC8" stroke-width="4.2" stroke-linejoin="round" ' + X + '/><path d="M254 153l2.5 17" stroke="#F3ECE8" stroke-width="10" ' + X + '/><path d="M260 165l7 2" stroke="#F3ECE8" stroke-width="2" ' + X + '/><circle cx="262" cy="44" r="8" fill="#D8CCC8"/><circle cx="262" cy="44" r="3" fill="#33282C"/></g></svg>' +
+      '<button type="button" class="tt-go" aria-label="Play the beat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5l8 5.5-8 5.5zM15.5 6.5v11M20 6.5v11" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button>' +
+      '<svg class="tt-knob" viewBox="0 0 360 184" aria-hidden="true"><g><rect x="320" y="101" width="24" height="14" rx="3" fill="#D8CCC8"/><path d="M323.5 108h17" stroke="#D01C1C" stroke-width="2"/></g></svg><span class="tt-read" aria-hidden="true"></span>' +
+      '<div class="tt-pitch" role="slider" tabindex="0" aria-label="Record speed" aria-orientation="vertical" aria-valuemin="-50" aria-valuemax="100"></div></div>';
+  }
+  /** Gets one going. Gives back { swap(record) } to put another record on. */
+  function spinUp(el) {
+    var rec = $('.rec', el), go = $('.tt-go', el), still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, TURN = 1800, DROP = still ? 120 : 1080; if (!rec.animate) return null;
+    var a = rec.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: TURN, iterations: Infinity });
+    var speed = 0, goal = 0, rate = 1, last = 0, seen = 0, ticking = false, hand = null, landAt = 0, landed = false, snd = null, watch = 0, resting = 0;
+    a.pause(); a.currentTime = TURN * 500; // plenty of room to wind it backwards
+    var hear = function (v, top) { if (snd) snd.go(v, landed, top); };
+    var quit = function () { goal = 0; a.cancel(); clearInterval(watch); clearTimeout(resting); document.removeEventListener('visibilitychange', away); if (snd) snd.end(); snd = null; };
+    var away = function () { if (!el.isConnected) return quit(); if (!document.hidden) return; if (goal) motor(false); hand = null; speed = 0; hear(0); if (snd) snd.rest(); }; // phone in the pocket: no music
+    var tick = function (t) {
+      if (!el.isConnected) { ticking = false; return; }
+      var dt = Math.max(1, Math.min(50, t - last)); last = t;
+      if (landAt && t >= landAt && (!snd || snd.ready() || t > landAt + 4000)) { landAt = 0; landed = true; hear(speed, true); }
+      if (hand) { var c = a.currentTime, v = (c - seen) / dt; seen = c; hand.heard += (v - hand.heard) * .7; hear(Math.abs(hand.heard) < .02 ? 0 : hand.heard); requestAnimationFrame(tick); return; }
+      speed += (goal - speed) * (1 - Math.exp(-dt / (goal ? 260 : 380)));
+      if (Math.abs(goal - speed) < .01) { speed = goal; hear(speed); if (!landAt || !goal) { ticking = false; if (goal) { a.playbackRate = goal; a.play(); } else resting = setTimeout(function () { if (snd && !goal && !hand) snd.rest(); }, 700); return; } } // up to speed: the browser takes it from here
+      a.currentTime += speed * dt; hear(speed); requestAnimationFrame(tick);
+    };
+    var run_ = function () { a.pause(); clearTimeout(resting); if (ticking) return; ticking = true; last = performance.now(); requestAnimationFrame(tick); };
+    var drop = function () { el.classList.add('cued'); landAt = performance.now() + DROP; };
+    var motor = function (on) {
+      goal = on ? rate : 0; el.classList.toggle('on', on); go.setAttribute('aria-label', on ? 'Stop the beat' : 'Play the beat');
+      if (on) { if (!snd && window.BEAT) { try { snd = BEAT.player(); } catch (e) { snd = null; } if (snd) watch = setInterval(function () { if (!el.isConnected) quit(); }, 200); } if (snd) snd.wake(); if (!landed && !landAt) drop(); }
+      run_();
+    };
+    document.addEventListener('visibilitychange', away);
+    go.onclick = function () { motor(!goal); };
+    var angle = function (e) { var r = rec.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); };
+    rec.addEventListener('pointerdown', function (e) { if (e.button) return; run_(); if (snd) snd.wake(); seen = a.currentTime; hand = { at: angle(e), t: performance.now(), v: 0, heard: speed }; rec.setPointerCapture(e.pointerId); });
+    rec.addEventListener('pointermove', function (e) {
+      if (!hand) return; var n = angle(e), d = n - hand.at, t = performance.now(), dt = Math.max(1, t - hand.t); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+      d *= TURN / (2 * Math.PI); a.currentTime = Math.max(0, a.currentTime + d); hand.at = n; hand.t = t; hand.v = hand.v * .5 + d / dt * .5;
+    });
+    var off = function () { if (!hand) return; speed = performance.now() - hand.t > 80 ? 0 : Math.max(-6, Math.min(6, hand.v)); hand = null; run_(); };
+    rec.addEventListener('pointerup', off); rec.addEventListener('pointercancel', off);
+    // the speed slider, the right way round: towards you is faster. Half speed to double, and it clicks into place in the middle.
+    var pitch = $('.tt-pitch', el), at = 0, held = null, TRAVEL = 38 / 184;
+    var setPitch = function (p) {
+      p = Math.max(-1, Math.min(1, p)); at = Math.abs(p) < .07 ? 0 : p; rate = Math.pow(2, at); var n = Math.round((rate - 1) * 100), words = n ? Math.abs(n) + '% ' + (n > 0 ? 'faster' : 'slower') : 'Normal speed';
+      el.style.setProperty('--p', at.toFixed(3)); el.classList.toggle('zero', !at); $('.tt-read', el).textContent = at ? (n > 0 ? '+' : '−') + Math.abs(n) : ''; pitch.setAttribute('aria-valuenow', n); pitch.setAttribute('aria-valuetext', words);
+      if (goal && goal !== rate) { goal = rate; if (!hand) run_(); }
+    };
+    var toP = function (e) { var r = el.getBoundingClientRect(); return ((e.clientY - r.top) / r.height - 108 / 184) / TRAVEL; };
+    pitch.addEventListener('pointerdown', function (e) { if (e.button) return; var p = toP(e); held = Math.abs(p - at) < .45 ? p - at : 0; pitch.setPointerCapture(e.pointerId); if (!held) setPitch(p); });
+    pitch.addEventListener('pointermove', function (e) { if (held != null) setPitch(toP(e) - held); });
+    ['pointerup', 'pointercancel'].forEach(function (k) { pitch.addEventListener(k, function () { held = null; }); });
+    pitch.addEventListener('dblclick', function () { setPitch(0); });
+    pitch.addEventListener('keydown', function (e) { var by = { ArrowDown: .1, ArrowRight: .1, ArrowUp: -.1, ArrowLeft: -.1, PageDown: .3, PageUp: -.3 }[e.key]; if (!by && e.key !== 'Home' && e.key !== 'End') return; e.preventDefault(); setPitch(!by ? (e.key === 'End' ? 1 : -1) : Math.round((at + by) * 10) / 10); });
+    setPitch(0);
+    return { swap: function (on) { // needle up, new record down, and if it was playing, off it goes again from the top
+      landed = false; landAt = 0; hear(speed); el.classList.remove('cued'); $('.shine', el).innerHTML = on.still; rec.innerHTML = on.turns; var box = $('.rec-in', el); box.classList.remove('fresh'); void box.offsetWidth; box.classList.add('fresh');
+      if (goal) setTimeout(function () { if (el.isConnected && goal && !landed && !landAt) { drop(); run_(); } }, still ? 0 : 650);
+    } };
+  }
 // ================================================================ DJ PAGES
   var meAt = 0, meSeen = 0;
   /**
@@ -2589,11 +3385,11 @@ if (typeof module !== 'undefined') module.exports = RL;
   function me(route) {
     var t = route.q.t || store.get('me'), tab = route.q.tab || 'sets';
     if (!t) return front();
-    var tabs = [['sets', 'My gigs'], ['avail', 'Availability'], ['profile', 'Profile']].map(function (x) { return '<a href="' + meUrl(t, x[0]) + '"' + (x[0] === tab ? ' aria-current="page"' : '') + '>' + x[1] + '</a>'; }).join('');
+    var tabs = [['sets', 'My gigs'], ['avail', 'Availability'], ['profile', 'Profile']].concat(ME && ME.t === t && ME.awards ? [['awards', 'Awards']] : []).map(function (x) { return '<a href="' + meUrl(t, x[0]) + '"' + (x[0] === tab ? ' aria-current="page"' : '') + '>' + x[1] + '</a>'; }).join('');
     var have = ME && ME.t === t, main = shell('My roster', tabs, loading('Spinning up your gigs…'), have ? meAt : null);
     if (have) {
       $('#fresh').onclick = function () { run(this, 'Checking…', function () { return meReload(); }).then(function (r) { if (r) toast('Up to date ✅'); }); };
-      return ({ sets: meSets, avail: meAvail, profile: meProfile }[tab] || meSets)(main);
+      ({ sets: meSets, avail: meAvail, profile: meProfile, awards: meAwards }[tab] || meSets)(main); if (tab === 'sets' || tab === 'awards') celebrate(); return;
     }
     api('me.get', { t: t }).then(function (r) { ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); store.set('me', t); store.tidyDrafts(tonight()); route_(); }).catch(function (e) {
       if (/in the queue/i.test(e.message)) { // signed up, waiting for the OK: not an error
@@ -2608,17 +3404,18 @@ if (typeof module !== 'undefined') module.exports = RL;
   function front(why) {
     var home = !parseHash().path.length;
     if (!DEMO && !why && home && (store.get('key') || store.get('me'))) { location.replace(store.get('key') ? '#/desk' : '#/me'); return; }
-    var main = shell('Come on in', '', '<div class="narrow door"><h1>Who’s this? 👀</h1><p class="muted">Redline crew only. Sign in to see your gigs and send your availability.</p>' + (why ? '<div class="note amber" role="alert"><p>' + esc(why) + '</p></div>' : '') + googleHtml() + '<p class="small muted" id="hint">Use the email Buttons has for you. Your phone remembers you after that.</p>' +
+    var main = shell('Come on in', '', '<div class="doorway">' + (why ? '' : turntable()) + '<div class="narrow door"><h1>Who’s this? 👀</h1><p class="muted">Redline crew only. Sign in to see your gigs and send your availability.</p>' + (why ? '<div class="note amber" role="alert"><p>' + esc(why) + '</p></div>' : '') + googleHtml() + '<p class="small muted" id="hint">Use the email Buttons has for you. Your phone remembers you after that.</p>' +
       '<details class="card" id="link"><summary>Got a link from Buttons?</summary><form class="stack" id="lf"><p class="small muted">Tap it, or paste it here. This phone remembers you after that.</p><label class="f">Your roster link<input id="lk" autocomplete="off" required></label><button class="btn go">Open my page</button></form></details>' +
-      '<section class="newbie"><h2>New here?</h2><p class="muted">Want to play for us? Tell us about you.</p><a class="btn" href="#/join">Jump on the roster</a></section></div>', null, true);
-    bindGoogle(main, 'any');
+      '<section class="newbie"><h2>New here?</h2><p class="muted">Want to play for us? Tell us about you.</p><a class="btn" href="#/join">Jump on the roster</a></section></div></div>', null, true);
+    bindGoogle(main, 'any'); if ($('.tt', main)) spinUp($('.tt', main));
     var off = function () { var b = $('[data-google]', main); if (!b) return; b.remove(); $('#hint', main).remove(); $('#link', main).open = true; };
     if (!DEMO) start().then(function (s) { if (!s.google) off(); }, function () { /* it says so on the tap */ }); // not switched on yet: links only
     $('#lf', main).onsubmit = function (e) { e.preventDefault(); var v = $('#lk', main).value.trim(), m = v.match(/[?&]t=([\w-]+)/); location.hash = '#/me?t=' + (m ? m[1] : encodeURIComponent(v.replace(/^\W+|\W+$/g, ''))); }; // chat apps love adding a full stop
   }
   function forgetMe() { if (ME) store.set(draftKey(), ''); store.set('me', ''); store.set('mine', ''); ME = null; if (location.hash === '#/me') route_(); else location.hash = '#/me'; }
-  function meApi(action, body) { return api(action, Object.assign({ t: ME.t }, body)); }
-  function meReload() { var t = ME.t; return api('me.get', { t: t }).then(function (r) { ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); return redraw(); }); }
+  var meTick = 0; // goes up with every save and refresh, so an older answer never lands on top of a newer one
+  function meApi(action, body) { meTick++; return api(action, Object.assign({ t: ME.t }, body)); }
+  function meReload() { var t = ME.t; meTick++; return api('me.get', { t: t }).then(function (r) { ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); return redraw(); }); }
   function meSave(btn, label, job, msg) { return run(btn, label, job).then(function (r) { if (!r) return; closeSheet(true); toast(msg); return meReload().catch(savedOnly); }).catch(fail); }
   /** Something on the page is typed in but not saved. */
   function typing() { return $$('#main input, #main textarea').some(function (n) { return n === document.activeElement || n.value !== n.defaultValue || n.checked !== n.defaultChecked; }); }
@@ -2643,38 +3440,70 @@ if (typeof module !== 'undefined') module.exports = RL;
     return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//REDLINE Roster//EN'].concat(sets.map(function (s) { var w = RL.window(s); return ['BEGIN:VEVENT', 'UID:' + s.id + '@redline-roster', 'DTSTAMP:' + utc(nowMin()), 'DTSTART:' + utc(w[0]), 'DTEND:' + utc(w[1]), 'SUMMARY:' + txt('DJ set: ' + gigPlace(s)), 'LOCATION:' + txt(gigWhere(s) || gigPlace(s)), 'END:VEVENT'].join('\r\n'); }), ['END:VCALENDAR', '']).join('\r\n');
   }
 
+  // ---------------------------------------------------------------- the next gig, as a ticket
+  var inked = [], shown = ''; // sets confirmed a second ago get the stamp coming down; everything else just has it
+  var SIGNS = { LKF: '香港', DISC: '烧烤' }, MARKS = { LKF: 'LKF', DISC: 'BBQ' };
+  /** An old rubber stamp, with the ink missing in places. It lands where the Confirm button was. */
+  function stampHtml(fresh) {
+    return '<span class="inked' + (fresh ? ' down' : '') + '" role="img" aria-label="Confirmed, you’re locked in"><svg viewBox="0 0 230 72" aria-hidden="true"><defs><mask id="ink"><rect width="230" height="72" fill="#fff"/><g fill="none" stroke="#000" stroke-linecap="round"><path stroke-width="1.6" d="M18 1l9 17M69 58l16 12M141 2l-7 13M203 49l24 9M108 63l13 7M2 44l13 5"/><path stroke-width="1" d="M58 22l19 8M96 47l22-11M150 30l15 13M176 21l9 24M30 52l12 6M188 8l15 5"/></g><g fill="#000"><circle cx="49" cy="16" r="1.7"/><circle cx="84" cy="38" r="1.3"/><circle cx="124" cy="27" r="1.5"/><circle cx="169" cy="49" r="1.7"/><circle cx="211" cy="34" r="1.4"/><circle cx="22" cy="31" r="1.2"/><circle cx="133" cy="51" r="1.1"/><circle cx="198" cy="25" r="1.1"/></g></mask></defs>' +
+      '<g mask="url(#ink)"><rect x="3" y="3" width="224" height="66" rx="10" fill="none" stroke="currentColor" stroke-width="4.5"/><rect x="10.5" y="10.5" width="209" height="51" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/><g transform="translate(37 34) scale(1.35)" fill="currentColor"><path d="M-9 2.5V0a9 9 0 0 1 18 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="-11.5" y="1.5" width="6" height="9.5" rx="2.4"/><rect x="5.5" y="1.5" width="6" height="9.5" rx="2.4"/></g><text x="63" y="48" textLength="146" lengthAdjust="spacingAndGlyphs" fill="currentColor">LOCKED IN</text></g></svg></span>';
+  }
+  /** After a quick save: check nothing else moved meanwhile (a set time, say). Only redraws if something did, and never over what they're doing. */
+  function meCheck() {
+    var my = meTick, t = ME.t, flat = function (o) { return JSON.stringify([o.shifts, o.team, o.events]); };
+    setTimeout(function () { if (my !== meTick || !ME) return; api('me.get', { t: t }).then(function (r) {
+      if (my !== meTick || !ME || ME.t !== t || !$('.hey') || $('.sheet') || typing() || flat(r) === flat(ME)) return;
+      ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); redraw(); toast('Heads up, something just changed 👀 This is the latest.');
+    }, function () { /* it did save, and "Updated" still shows how old the rest is */ }); }, 700);
+  }
+  /** Confirming shows straight away: the roster has already said it's saved. */
+  function confirmSets(btn, ids, msg) {
+    run(btn, 'Confirming…', function () { return meApi('me.confirm', { shiftIds: ids }); }).then(function (r) {
+      if (!r || !ME) return; ME.shifts.concat(ME.team).forEach(function (s) { if (ids.indexOf(s.id) >= 0) s.status = 'confirmed'; });
+      inked = ids; redraw(); inked = []; toast(msg); meCheck();
+    });
+  }
+  // A set starting or finishing while the page is open: the record starts to spin, or the next gig moves up.
+  var phases = function () { return ME ? ME.shifts.map(function (s) { return RL.phase(s, nowMin()); }).join() : ''; }, phasesWere = '';
+  setInterval(function () { if (!document.hidden && ME && $('.hey') && !$('.sheet') && !$('[aria-busy="true"]') && !typing() && phases() !== phasesWere) redraw(); }, 30000);
+
   function meSets(main) {
+    phasesWere = phases();
     var n = nowMin(), pend = {}; ME.requests.forEach(function (r) { pend[r.shiftId] = r; });
     var all = ME.shifts.slice().sort(byStart), up = all.filter(function (s) { return RL.phase(s, n) !== 'past'; }), past = all.filter(function (s) { return RL.phase(s, n) === 'past'; });
     var ask = past.filter(function (s) { return !s.actualEnd && !s.settled; }), unsure = up.filter(function (s) { return s.status !== 'confirmed' && !pend[s.id]; }), next = up[0], rest = up.slice(1);
     var lineup = function (s) {
       var t = ME.team.filter(function (x) { return x.date === s.date && x.venue === s.venue && x.eventId === s.eventId; }).sort(byStart);
-      return '<ul class="lineup">' + t.map(function (x) { var mine = x.name === ME.person.name; return '<li' + (mine ? ' class="you"' : '') + '><span>' + esc(timeRange(x)) + '</span><span>' + (mine ? 'You' : esc(x.name || 'TBC')) + (x.room ? ' <span class="muted">· ' + esc(x.room) + '</span>' : '') + '</span></li>'; }).join('') + '</ul>';
+      return '<ul class="lineup">' + t.map(function (x) { var mine = x.name === ME.person.name; return '<li' + (mine ? ' class="you"' : '') + '><span>' + esc(timeRange(x)) + '</span><span>' + (mine ? 'You' : esc(x.name || 'TBC')) + (x.name && RL.phase(x, n) === 'now' ? ' ' + EQ + '<span class="vh"> on now</span>' : '') + (x.room ? ' <span class="muted">· ' + esc(x.room) + '</span>' : '') + '</span></li>'; }).join('') + '</ul>';
     };
     var acts = function (s, big) {
       if (pend[s.id]) return '<p class="warn"><b>You’ve told Buttons you can’t make it.</b> You’re still on until they sort a cover, so keep an eye on this.</p><button class="btn" data-un="' + esc(s.id) + '" style="margin-top:10px">I can make it after all</button>';
-      return '<div class="row mine" style="margin-top:14px">' + (s.status !== 'confirmed' ? '<button class="btn ok' + (big ? ' grow' : '') + '" data-c="' + esc(s.id) + '">Confirm, I’m in</button>' : '') + (s.start ? '<a class="btn" href="' + esc(calLink(s)) + '" target="_blank" rel="noopener">' + ico('cal') + 'Add to Google Calendar</a>' : '') + '<button class="btn ghost" data-dr="' + esc(s.id) + '">Can’t make it</button></div>';
+      return (big && s.status === 'confirmed' ? stampHtml(inked.indexOf(s.id) >= 0) : '') + '<div class="row mine">' + (s.status !== 'confirmed' ? '<button class="btn ok' + (big ? ' grow' : '') + '" data-c="' + esc(s.id) + '">Confirm, I’m in</button>' : '') + (s.start ? '<a class="btn" href="' + esc(calLink(s)) + '" target="_blank" rel="noopener">' + ico('cal') + 'Add to Google Calendar</a>' : '') + '<button class="btn ghost" data-dr="' + esc(s.id) + '">Can’t make it</button></div>';
     };
     var brief = function (s) { var e = meEvent(s.eventId); return e ? (e.crowd ? '<p>' + esc(e.crowd) + '</p>' : '') + (e.brief ? '<p>' + esc(e.brief) + '</p>' : '') + (e.notes ? '<p class="muted">' + esc(e.notes) + '</p>' : '') : ''; };
-    var ok = function (s) { return s.status === 'confirmed' ? '<span class="pill green">' + ico('check') + 'Confirmed</span>' : pend[s.id] ? '<span class="pill amber">Finding cover</span>' : '<span class="pill amber">Needs your OK</span>'; };
+    var ok = function (s) { return pend[s.id] ? '<span class="pill amber">Finding cover</span>' : s.status === 'confirmed' ? '<span class="pill green">' + ico('check') + 'Confirmed</span>' : '<span class="pill amber">Needs your OK</span>'; };
     var at = function (s) { return '<b>' + esc(gigPlace(s)) + '</b>' + (s.room ? ', ' + esc(s.room) : ''); };
-    var hero = next ? '<section class="next' + (RL.phase(next, n) === 'now' ? ' live' : '') + '" aria-label="Your next set"><div class="row spread"><span class="pill ' + (RL.phase(next, n) === 'next' ? '' : 'green') + '">' + esc(whenWord(next)) + '</span>' + ok(next) + '</div><h2 class="when">' + esc(RL.weekday(next.date)) + ' ' + esc(dayLabel(next.date).d) + '</h2><p class="time">' + esc(timeRange(next)) + '</p>' + (lateHint(next) && RL.phase(next, n) !== 'now' ? '<p class="warn">That’s ' + esc(lateHint(next)) + '.</p>' : '') +
-      '<p class="row" style="margin-top:8px;align-items:flex-start;flex-wrap:nowrap">' + vtag(next.venue) + '<span>' + at(next) + (gigWhere(next) && gigWhere(next) !== gigPlace(next) ? '<br><a class="small addr" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(gigPlace(next) + ' ' + gigWhere(next) + (/melbourne/i.test(gigWhere(next)) ? '' : ' Melbourne')) + '" target="_blank" rel="noopener">' + esc(gigWhere(next)) + '</a>' : '') + '</span></p>' + brief(next) + acts(next, true) + '<h3 style="margin-top:18px">On the bill</h3>' + lineup(next) + '</section>'
+    var ph = next && RL.phase(next, n), enter = next && shown !== ME.t; shown = ME.t; // the sign flicks on once, not on every tap
+    var hero = next ? '<section class="next gig ' + esc(next.venue) + (ph === 'now' ? ' live' : '') + (enter ? ' enter' : '') + '" aria-label="Your next set">' +
+      '<div class="gig-head"><span class="pill ' + (ph === 'next' ? '' : 'green') + '">' + (ph === 'now' ? EQ : '') + esc(whenWord(next)) + '</span>' + (next.status === 'confirmed' && !pend[next.id] ? '' : ok(next)) + '<span class="peek" aria-hidden="true">' + disc() + '</span></div>' +
+      '<div class="tk"><div class="tk-top"' + (MARKS[next.venue] ? ' data-mark="' + MARKS[next.venue] + '"' : '') + '><h2 class="when"><span>' + esc(RL.weekday(next.date)) + '</span> ' + esc(dayLabel(next.date).d) + '</h2><div class="tk-body"><div><p class="time">' + esc(timeRange(next)) + '</p>' + (lateHint(next) && ph !== 'now' ? '<p class="warn">That’s ' + esc(lateHint(next)) + '.</p>' : '') +
+      '<p class="where">' + at(next) + (gigWhere(next) && gigWhere(next) !== gigPlace(next) ? '<br><a class="small addr" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(gigPlace(next) + ' ' + gigWhere(next) + (/melbourne/i.test(gigWhere(next)) ? '' : ' Melbourne')) + '" target="_blank" rel="noopener">' + esc(gigWhere(next)) + '</a>' : '') + '</p></div>' + (SIGNS[next.venue] ? '<span class="neon" lang="zh" aria-hidden="true">' + SIGNS[next.venue] + '</span>' : '') + '</div></div>' +
+      '<div class="tk-stub">' + brief(next) + acts(next, true) + '<h3>On the bill</h3>' + lineup(next) + '</div></div></section>'
       : '<div class="empty"><p><b>All quiet for now</b></p><p class="muted">Nothing booked yet. Let Buttons know when you’re free 👇</p><a class="btn go" href="' + meUrl(ME.t, 'avail') + '" style="margin-top:10px">Send my availability</a></div>';
     var gig = function (s) { return '<li><details><summary><span class="grow"><b>' + esc(RL.prettyDate(s.date)) + '</b> · <span class="nw">' + esc(timeRange(s)) + '</span><br><span class="small muted" style="font-weight:500">' + esc(gigPlace(s)) + (lateHint(s) ? ' · ' + esc(lateHint(s)) : '') + '</span></span>' + ok(s) + '</summary>' + brief(s) + lineup(s) + acts(s) + '</details></li>'; };
     // Only the latest "how'd it go" sits above the next set, so a pile of old ones can't push it off the screen.
     var how = function (s) { return '<div class="note amber"><p><b>How’d ' + esc(RL.prettyDate(s.date)) + ' go?</b> Did your ' + esc(gigPlace(s)) + ' set finish at ' + esc(s.end ? RL.prettyTime(s.end) : 'the planned time') + '?</p><div class="row" style="margin-top:10px">' + (s.end ? '<button class="btn ok" data-done="' + esc(s.id) + '">Yep, ' + esc(RL.prettyTime(s.end)) + '</button>' : '') + '<label class="row"><span class="small">No, it was</span><input type="time" class="in" style="width:auto;margin:0" id="t-' + esc(s.id) + '" value="' + esc(s.end) + '"></label><button class="btn" data-late="' + esc(s.id) + '">Save that</button></div></div>'; };
     main.innerHTML = '<div class="narrow"><div class="row spread"><h1 class="hey">Hey ' + esc(ME.person.name) + '</h1><button class="btn ghost small" id="notme">Not you?</button></div>' + meNotes() +
       ask.slice(-1).map(how).join('') +
-      hero + (unsure.length > 1 ? '<button class="btn ok wide" id="allc" style="margin-top:12px">Confirm all ' + unsure.length + ' sets</button>' : '') +
+      hero + (unsure.length > 1 ? '<button class="btn ok wide" id="allc" style="margin-top:18px">Confirm all ' + unsure.length + ' sets</button>' : '') + tallyLine() +
       (rest.length ? '<section class="block"><h2>Still to come</h2><ul class="list card" style="margin-top:10px">' + rest.map(gig).join('') + '</ul></section>' : '') +
       (up.length ? '<div class="row" style="margin-top:16px">' + (DEMO && FRAMED ? '' : '<button class="btn" id="ics">' + ico('cal') + 'All my gigs for Apple Calendar</button>') + (up.some(function (s) { return ['LKF', 'DISC'].indexOf(s.venue) >= 0; }) ? '<button class="btn" id="promo">Make my promo pic</button>' : '') + '</div>' : '') +
       (ask.length > 1 ? '<details class="block" id="older"><summary>Older sets to tick off (' + (ask.length - 1) + ')</summary>' + ask.slice(0, -1).reverse().map(how).join('') + '</details>' : '') +
       (past.length ? '<details class="block"><summary>In the bag (' + past.length + ')</summary><ul class="list card">' + past.reverse().map(function (s) { return '<li>' + esc(RL.prettyDate(s.date)) + ' · ' + esc(gigPlace(s)) + ' · ' + esc(RL.prettyTime(s.start)) + '–' + esc(s.actualEnd || s.end ? RL.prettyTime(s.actualEnd || s.end) : 'close') + (s.actualEnd && !s.settled ? ' <button class="btn ghost small" data-fix="' + esc(s.id) + '" aria-label="Fix the finish time for ' + esc(RL.prettyDate(s.date)) + '">Wrong finish?</button>' : '') + '</li>'; }).join('') + '</ul></details>' : '') + '<p class="how"><a class="btn ghost" href="#/lineup' + (store.get('me') === ME.t ? '' : '?t=' + encodeURIComponent(ME.t)) + '">Who’s spinning? 📅</a><button class="btn ghost" id="how">How it works 🎧</button></p></div>';
     var byId = function (id) { return ME.shifts.filter(function (x) { return x.id === id; })[0]; }, each = function (k, fn) { $$('[data-' + k + ']', main).forEach(function (b) { b.onclick = function () { fn(b, b.dataset[k]); }; }); };
     $('#notme', main).onclick = function () { openSheet('Not ' + ME.person.name + '?', '<p>This phone will forget this page. You’ll need Google or your own link to get back in.</p><div class="row" style="margin-top:14px"><button class="btn go" id="y">Switch</button><button class="btn" id="n">Stay here</button></div>', function (sh) { $('#y', sh).onclick = function () { closeSheet(true); forgetMe(); }; $('#n', sh).onclick = function () { closeSheet(true); }; }); };
-    each('c', function (b, id) { meSave(b, 'Confirming…', function () { return meApi('me.confirm', { shiftId: id }); }, 'You’re in ✅ See you there'); });
-    if ($('#allc', main)) $('#allc', main).onclick = function () { meSave(this, 'Confirming…', function () { return meApi('me.confirm', { shiftIds: unsure.map(function (s) { return s.id; }) }); }, 'All confirmed ✅ Legend'); };
+    each('c', function (b, id) { confirmSets(b, [id], 'You’re in ✅ See you there'); });
+    if ($('#allc', main)) $('#allc', main).onclick = function () { confirmSets(this, unsure.map(function (s) { return s.id; }), 'All confirmed ✅ Legend'); };
     var finished = function (b, id, end) { var odd = RL.finishProblem(byId(id), end); if (odd) return toast(odd, true); meSave(b, 'Saving…', function () { return meApi('me.checkout', { shiftId: id, end: end }); }, 'Got it, thanks 🙌'); };
     each('done', function (b, id) { finished(b, id, byId(id).end); }); each('late', function (b, id) { finished(b, id, $('#t-' + id, main).value); });
     each('dr', function (b, id) { cantSheet(byId(id)); });
@@ -2741,6 +3570,18 @@ if (typeof module !== 'undefined') module.exports = RL;
       return { iso: iso, venues: order.map(function (v) { return { code: v, shut: ME.closures.some(function (c) { return (c.venue === v || c.venue === '*') && c.date === iso; }), sets: groups[v].map(function (t) { return { date: iso, venue: v, position: t.position, start: t.start, end: t.end, role: t.role, eventId: '' }; }) }; }) };
     }).filter(function (n) { return n.venues.length; });
   }
+  /** Yes, Maybe and No are plain buttons. The fader on top of them can be dragged too, once there's an answer to drag. */
+  function slide(g, done) {
+    var from = null, A = ['yes', 'maybe', 'no'], at = function (e) { return Math.max(0, Math.min(2, from.at + (e.clientX - from.x) / (g.clientWidth / 3))); };
+    g.addEventListener('pointerdown', function (e) { var b = e.target.closest('button'); from = e.button || !b || b.getAttribute('aria-pressed') !== 'true' ? null : { x: e.clientX, at: A.indexOf(b.dataset.a), on: false }; });
+    g.addEventListener('pointermove', function (e) {
+      if (!from || (!from.on && Math.abs(e.clientX - from.x) < 6)) return;
+      if (!from.on) { from.on = true; g.classList.add('drag'); g.setPointerCapture(e.pointerId); }
+      var p = at(e); g.style.setProperty('--at', p); g.dataset.at = A[Math.round(p)];
+    });
+    var end = function (e) { var f = from, a = f && f.on && e.type === 'pointerup' ? A[Math.round(at(e))] : ''; from = null; if (!f || !f.on) return; g.classList.remove('drag'); done(a); };
+    g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+  }
   function meAvail(main) {
     if (ME.months.indexOf(availMonth) < 0) availMonth = ME.months[ME.months.length - 1];
     var mine = myRows(), draft = store.json(draftKey()), nights = availNights(availMonth), due = ME.deadlines[ME.months.indexOf(availMonth)], warned = false;
@@ -2748,7 +3589,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     var on = function (s) { return ME.shifts.filter(function (x) { return x.date === s.date && x.venue === s.venue && RL.norm(x.position) === RL.norm(s.position); })[0]; };
     var keyOf = function (s) { return [s.date, s.venue, s.position, s.start, s.role].join('|'); };
     var val = function (k) { return draft[k] ? draft[k].answer : qs[k].saved; };
-    var seg = function (k, label) { var v = val(k); return '<span class="seg" role="group" aria-label="' + esc(label) + '" data-key="' + esc(k) + '">' + [['yes', 'y', 'Yes'], ['maybe', 'm', 'Maybe'], ['no', 'n', 'No']].map(function (o) { return '<button type="button" class="' + o[1] + '" data-a="' + o[0] + '" aria-pressed="' + (v === o[0]) + '">' + o[2] + '</button>'; }).join('') + '</span>'; };
+    var seg = function (k, label) { var v = val(k); return '<span class="seg fader" data-at="' + (v || '') + '" role="group" aria-label="' + esc(label) + '" data-key="' + esc(k) + '">' + [['yes', 'y', 'Yes'], ['maybe', 'm', 'Maybe'], ['no', 'n', 'No']].map(function (o) { return '<button type="button" class="' + o[1] + '" data-a="' + o[0] + '" aria-pressed="' + (v === o[0]) + '">' + o[2] + '</button>'; }).join('') + '</span>'; };
     var sent = mine.filter(function (a) { return a.date.slice(0, 7) === availMonth && a.venue !== 'EVENTS'; }), days = [];
     var body = nights.map(function (n) {
       var dl = dayLabel(n.iso);
@@ -2779,15 +3620,16 @@ if (typeof module !== 'undefined') module.exports = RL;
       var ks = Object.keys(qs), blank = ks.filter(function (k) { return !val(k); }), n = changed().length;
       if (!$('#cnt', main)) return;
       $('#cnt', main).textContent = (ks.length - blank.length) + '/' + ks.length; $('#send', main).disabled = !n; $('#send', main).textContent = n ? 'Send to Buttons' : loose().length ? 'Tap Yes, Maybe or No too' : ks.length === blank.length ? 'Tap your answers first' : blank.length ? 'Nothing new to send' : 'All sent ✅';
-      $$('.seg[data-key]', main).forEach(function (g) { var v = val(g.dataset.key); $$('button', g).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.a === v)); }); g.parentNode.classList.toggle('blank', warned && !v); });
+      $$('.seg[data-key]', main).forEach(function (g) { var v = val(g.dataset.key); $$('button', g).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.a === v)); }); g.dataset.at = v || ''; g.style.removeProperty('--at'); g.parentNode.classList.toggle('blank', warned && !v); });
     };
     var put = function (k, a) {
       var q = qs[k], d = draft[k] || {}; d.answer = a;
       if (a === q.saved && (d.note == null || d.note === (q.note || ''))) delete draft[k]; else draft[k] = d;
     };
     $$('.seg[data-key] button', main).forEach(function (b) { b.onclick = function () { put(b.parentNode.dataset.key, b.dataset.a); keep(); paint(); }; });
+    $$('.fader', main).forEach(function (g) { slide(g, function (a) { if (a) put(g.dataset.key, a); keep(); paint(); }); });
     $$('[data-evnote]', main).forEach(function (i) { i.oninput = function () { var k = i.dataset.evnote, a = val(k), d = draft[k] || {}; d.note = i.value; if (a) d.answer = a; draft[k] = d; if (!a && !i.value.trim()) delete draft[k]; if (a === qs[k].saved && i.value.trim() === (qs[k].note || '')) delete draft[k]; keep(); paint(); }; });
-    $$('[data-fill]', main).forEach(function (b) { b.onclick = function () { var x = b.dataset.fill.split('|'), n = 0; Object.keys(qs).forEach(function (k) { if (qs[k].wd === x[0] && !val(k)) { put(k, x[1]); n++; } }); keep(); paint(); toast(n ? plural(n, 'blank') + ' filled in' : 'No blank ' + x[0] + 's left'); }; });
+    $$('[data-fill]', main).forEach(function (b) { b.onclick = function () { var x = b.dataset.fill.split('|'), n = 0; Object.keys(qs).forEach(function (k) { if (qs[k].wd === x[0] && !val(k)) { put(k, x[1]); var g = $('[data-key="' + k + '"]', main); if (g) g.style.setProperty('--d', Math.min(n * 30, 360) + 'ms'); n++; } }); setTimeout(function () { $$('.fader', main).forEach(function (g) { g.style.removeProperty('--d'); }); }, 900); keep(); paint(); toast(n ? plural(n, 'blank') + ' filled in' : 'No blank ' + x[0] + 's left'); }; });
     $$('[data-mo]', main).forEach(function (b) { b.onclick = function () { availMonth = b.dataset.mo; var y = window.scrollY; meAvail(main); window.scrollTo(0, y); $('[data-mo="' + availMonth + '"]', main).focus({ preventScroll: true }); }; });
     if ($('#send', main)) $('#send', main).onclick = function () {
       var blank = Object.keys(qs).filter(function (k) { return !val(k); });
@@ -2823,10 +3665,10 @@ if (typeof module !== 'undefined') module.exports = RL;
   var igHandle = function (v) { v = String(v || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, ''); return v ? '@' + v : ''; };
   function meProfile(main) {
     var p = ME.person, f = function (k, label, type, ac, ph) { return '<label class="f">' + label + '<input data-k="' + k + '" type="' + (type || 'text') + '" autocomplete="' + (ac || 'off') + '" value="' + esc(p[k] || '') + '" placeholder="' + (ph || '') + '"></label>'; };
-    main.innerHTML = '<form class="stack narrow" id="pf"><h1>Behind the scenes</h1><p class="muted">Your details, for Buttons’ eyes only. You’re on the roster as <b>' + esc(p.name) + '</b>. Want that changed? Message them.</p>' + f('realName', 'Real name', 'text', 'name') + f('phone', 'Phone', 'tel', 'tel') + f('email', 'Email (you sign in with this one)', 'email', 'email') + f('instagram', 'Instagram', 'text', 'off', '@yourname') + f('genres', 'Your sound', 'text', 'off', 'e.g. Open format, house, K-pop') +
+    main.innerHTML = '<form class="stack narrow" id="pf"><h1>Behind the scenes</h1><p class="muted">Your details, for Buttons’ eyes only. You’re on the roster as <b>' + esc(p.name) + '</b>. Want that changed? Message them.</p>' + f('realName', 'Real name', 'text', 'name') + f('phone', 'Phone', 'tel', 'tel') + f('email', 'Email (you sign in with this one)', 'email', 'email') + f('instagram', 'Instagram', 'text', 'off', '@yourname') + f('genres', 'Your sound', 'text', 'off', 'e.g. Open format, house, K-pop') + (p.birthday != null ? bdayHtml(p.birthday) : '') +
       '<label class="f">Logo or photo for promo (optional)<input type="file" id="files" accept="image/*,.pdf,.ai,.eps,.svg" multiple></label><p class="small muted">Sent the wrong one? Just tell Buttons.</p><button class="btn go wide" id="save">Save</button><p class="small muted">Tip: add this page to your home screen and it opens straight to your gigs.</p></form>';
     $('#pf', main).onsubmit = function (e) {
-      e.preventDefault(); var prof = {}; $$('[data-k]', main).forEach(function (i) { prof[i.dataset.k] = i.value.trim(); }); prof.instagram = igHandle(prof.instagram);
+      e.preventDefault(); if (!bdayOk(main)) return; var prof = {}; $$('[data-k]', main).forEach(function (i) { prof[i.dataset.k] = i.value.trim(); }); prof.instagram = igHandle(prof.instagram);
       run($('#save', main), 'Saving…', function () { return readFiles($('#files', main)).then(function (files) { return meApi('me.profile', { profile: prof, files: files }); }); }).then(function (r) { if (!r) return; Object.assign(ME.person, prof); $('[data-k="instagram"]', main).value = prof.instagram; $('#files', main).value = ''; toast('Saved ✅'); });
     };
   }
@@ -2864,7 +3706,7 @@ if (typeof module !== 'undefined') module.exports = RL;
         var g = groups[k], s0 = g[0], v = lineNames[s0.venue] || s0.venue;
         return '<div class="lane">' + (many || s0.event ? '<h3 class="lane-name">' + vtag(s0.venue) + '<span>' + esc(s0.event || v) + '</span>' + (s0.event && s0.location ? '<small>' + esc(s0.location) + '</small>' : '') + '</h3>' : '') + byRoom(g, function (s) {
           var now = s.name && RL.phase(s, t) === 'now';
-          return '<div class="set ' + (now ? 'live' : s.name ? '' : 'open') + '"><span class="t">' + (s.start ? esc(RL.prettyTime(s.start)) + '<br>' + esc(s.end ? RL.prettyTime(s.end) : 'close') : 'Time<br>TBC') + '</span><span class="who">' + esc(s.name || 'TBC') + (RL.roleGroup(s.position) === 'DJ' || !s.event ? '' : '<span class="pos">' + esc(s.position) + '</span>') + '</span><span class="st">' + (now ? '<span class="pill green">On now</span>' : s.confirmed ? '<span class="good">' + ico('check') + ' Confirmed</span>' : '') + '</span></div>'; }) + '</div>';
+          return '<div class="set ' + (now ? 'live' : s.name ? '' : 'open') + '"><span class="t">' + (s.start ? esc(RL.prettyTime(s.start)) + '<br>' + esc(s.end ? RL.prettyTime(s.end) : 'close') : 'Time<br>TBC') + '</span><span class="who">' + esc(s.name || 'TBC') + (RL.roleGroup(s.position) === 'DJ' || !s.event ? '' : '<span class="pos">' + esc(s.position) + '</span>') + '</span><span class="st">' + (now ? '<span class="pill green">' + EQ + 'On now</span>' : s.confirmed ? '<span class="good">' + ico('check') + ' Confirmed</span>' : '') + '</span></div>'; }) + '</div>';
       }).join('') + by[d].shut.map(function (c) { return '<div class="lane"><div class="shut">' + (many ? vtag(c) : '') + ico('lock') + (many ? esc(lineNames[c] || c) + ' is closed' : 'Closed') + '</div></div>'; }).join('') + '</div></section>';
     }).join('');
   }
@@ -2900,7 +3742,7 @@ if (typeof module !== 'undefined') module.exports = RL;
   function route_() {
     closeSheet(true);
     if (/^#(?!\/)(.*&)?(id_token|error)=/.test(location.hash)) return fromGoogle();
-    var r = parseHash(), page = r.path[0] || '';
+    var r = parseHash(), page = r.path[0] || ''; if (SHOW && (page === 'desk' || page === 'client')) page = '';
     if (page !== lastPage) { D = null; ME = null; lastPage = page; }
     if (page === 'desk') return desk(r);
     if (page === 'me') return me(r);
@@ -2910,6 +3752,7 @@ if (typeof module !== 'undefined') module.exports = RL;
     return front();
   }
   window.addEventListener('hashchange', function () { route_(); window.scrollTo(0, 0); var m = $('#main'); if (m) m.focus({ preventScroll: true }); });
+  if (SHOW && !location.hash) try { history.replaceState(null, '', '#/me?t=' + SHOW.t); } catch (e) { location.hash = '#/me?t=' + SHOW.t; }
   route_();
 })();
 </script>

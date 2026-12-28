@@ -382,5 +382,5 @@
     setTimeout(function () { URL.revokeObjectURL(u); }, 1000);
   }
 
-  window.PromoCards = { card: card, save: save };
+  window.PromoCards = { card: card, save: save, fonts: loadFonts, fit: fit };
 })();
