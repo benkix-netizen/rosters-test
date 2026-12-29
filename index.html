@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'sha256-G1fs9fRgNfjFkHiwEeFyu9JZsFMgKLfxPlLT+2nyj60=' 'sha256-k4nSJ3Op28s6m41DYY7b13VpVUqpYguss/9ROK2UlSY=' 'sha256-2EbbH9WH1GsUc77snyzw2+7m+dhnoVjmm+3psRCYVq4=' 'sha256-EqcJnjaq7bZVnAxeGmOrlaWsSW4UkIYrVICM/wiPJDM=' 'sha256-vt+kx4hGOvK9qJn+N1w2D1luRRpEwKsce40jDtUozWw='; worker-src blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'sha256-G1fs9fRgNfjFkHiwEeFyu9JZsFMgKLfxPlLT+2nyj60=' 'sha256-yfsbcIYFS/1Q4CM96zon+z4DimHsJKNNj+2hrpecU5U=' 'sha256-2EbbH9WH1GsUc77snyzw2+7m+dhnoVjmm+3psRCYVq4=' 'sha256-EqcJnjaq7bZVnAxeGmOrlaWsSW4UkIYrVICM/wiPJDM=' 'sha256-HTdvIhcNbQ7mnp0hPn4WZoEFJBbZDgSuqLs1nndAK70='; worker-src blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1B1416">
@@ -694,11 +694,14 @@ out[p.id] = row;
 });
 return out;
 }
-function expectedFor(access, venues, deadlineDay) {
+function noDjs(note) { return /^\s*no djs?\b/i.test(note || ''); }
+function expectedFor(access, venues, deadlineDay, slots, closures) {
 var live = {}; (venues || []).forEach(function (v) { if (norm(v.active) !== 'no' && v.code !== 'EVENTS') live[v.code] = 1; });
-var on = {}; (access || []).forEach(function (a) { if (live[a.venue] && norm(a.allowed) !== 'no') on[a.personId] = 1; });
+var on = {}, kinds = {}; (access || []).forEach(function (a) { if (live[a.venue] && norm(a.allowed) !== 'no') (on[a.personId] = on[a.personId] || []).push(a); });
+var runs = function (venue, mo) { var k = venue + '|' + mo; if (!kinds[k]) { kinds[k] = {}; generateMonth(venue, mo, slots, [], function () { return ''; }, closures).forEach(function (s) { kinds[k][roleGroup(s.role)] = 1; }); } return kinds[k]; };
 return function (p, mo) {
 if (norm(p.status) !== 'active' || !on[p.id]) return false;
+if (slots && !on[p.id].some(function (a) { return runs(a.venue, mo)[roleGroup(a.role || 'DJ')]; })) return false; // nothing on at any of their places, so there's nothing to send
 var c = String(p.createdAt || '').slice(0, 10);
 return !c || c <= availDeadline(mo, deadlineDay).date;
 };
@@ -718,7 +721,7 @@ if (z >= 0 && z <= 2) hit = { month: m, kind: 'last' }; else if (a >= 0 && a <= 
 return hit;
 }
 function askWho(d, month) {
-var due = expectedFor(d.access, d.venues, d.deadlineDay), sent = {}, open = {};
+var due = expectedFor(d.access, d.venues, d.deadlineDay, d.slots, d.closures), sent = {}, open = {};
 (d.avail || []).forEach(function (a) { if (!a.eventId && a.venue !== 'EVENTS' && String(a.date).slice(0, 7) === month) sent[a.personId] = 1; });
 (d.venues || []).forEach(function (v) { if (norm(v.active) !== 'no' && v.code !== 'EVENTS') open[v.code] = generateMonth(v.code, month, d.slots, [], function () { return ''; }, d.closures); });
 return (d.people || []).filter(function (p) { return p.id !== d.owner && !sent[p.id] && due(p, month); }).map(function (p) {
@@ -898,8 +901,8 @@ p.hours += h; p.sets++;
 }
 });
 }
-if (P.fee && P.fee.price) {
-var feeDate = sets.length ? sets[0].date : month + '-01';
+if (P.fee && P.fee.price && sets.length) { // no DJs that month, no fee
+var feeDate = sets[0].date;
 lines.push(null);
 lines.push({ section: 'Additional services', date: feeDate, item: monthName(month) + ' ' + P.fee.item, qty: 1, price: P.fee.price });
 }
@@ -999,7 +1002,7 @@ t.sets.push(x);
 });
 Object.keys(out).forEach(function (id) { out[id].sets.sort(function (a, b) { return a.z - b.z; }); });
 for (var m = d.from; m <= last; m = isoFromDayNum(dayNum(m + '-28') + 7).slice(0, 7)) months.push(m);
-var sent = punctuality((d.people || []).filter(function (p) { return out[p.id]; }), d.avail, months, d.deadlineDay, nowMin, expectedFor(d.access, d.venues, d.deadlineDay));
+var sent = punctuality((d.people || []).filter(function (p) { return out[p.id]; }), d.avail, months, d.deadlineDay, nowMin, expectedFor(d.access, d.venues, d.deadlineDay, d.slots, d.closures));
 Object.keys(sent).forEach(function (id) { months.forEach(function (m) { var r = sent[id].months[m]; if (r && r.status !== 'waiting') out[id].sent.push({ m: m, ok: r.status === 'on time' ? 1 : 0, d: availDeadline(m, d.deadlineDay).date }); }); });
 return out;
 }
@@ -1008,7 +1011,7 @@ var c = counter(), want = {}, said = {}, sets = indexBy(d.shifts, 'id'), gone = 
 months.forEach(function (m) { want[m] = 1; });
 var live = {}; (d.venues || []).forEach(function (v) { if (norm(v.active) !== 'no' && v.code !== 'EVENTS') live[v.code] = 1; });
 (d.avail || []).forEach(function (a) { if (want[String(a.date).slice(0, 7)] && !a.eventId && a.venue !== 'EVENTS') { var k = a.personId + '|' + a.date; (said[k] = said[k] || []).push(a); } });
-var asked = months.filter(function (m) { return !d.from || m >= d.from; }), sent = punctuality(d.people, d.avail, asked, d.deadlineDay, nowMin, expectedFor(d.access, d.venues, d.deadlineDay));
+var asked = months.filter(function (m) { return !d.from || m >= d.from; }), sent = punctuality(d.people, d.avail, asked, d.deadlineDay, nowMin, expectedFor(d.access, d.venues, d.deadlineDay, d.slots, d.closures));
 asked.forEach(function (m) {
 var list = {}; Object.keys(live).forEach(function (v) { list[v] = generateMonth(v, m, d.slots, [], function () { return ''; }, d.closures); });
 (d.people || []).forEach(function (p) {
@@ -1047,7 +1050,7 @@ norm: norm, sameMail: sameMail, roleGroup: roleGroup, splitList: splitList, toMi
 dayNum: dayNum, isoFromDayNum: isoFromDayNum, weekday: weekday, prettyDate: prettyDate,
 window: window_, hours: hours, overlaps: overlaps, indexBy: indexBy,
 blockReason: blockReason, availability: availability, conflicts: conflicts,
-reliability: reliability, noticeHours: noticeHours, stampMin: stampMin, availDeadline: availDeadline, punctuality: punctuality, expectedFor: expectedFor, recentMonths: recentMonths, vicHolidays: vicHolidays, nightInfo: nightInfo, phFlag: phFlag, holidayQuestions: holidayQuestions, finishProblem: finishProblem, timesProblem: timesProblem, nightFromTemplate: nightFromTemplate, invoiceLines: invoiceLines, amount: amount, prices: prices, monthIssues: monthIssues, billHours: billHours, money: money, invDate: invDate, monthName: monthName, easterSunday: easterSunday, rank: rank, choices: choices, answerRow: answerRow, nightOf: nightOf, phase: phase, melbToUtc: melbToUtc, melbNow: melbNow, autofill: autofill, generateMonth: generateMonth, hoursReport: hoursReport,
+reliability: reliability, noticeHours: noticeHours, stampMin: stampMin, availDeadline: availDeadline, punctuality: punctuality, noDjs: noDjs, expectedFor: expectedFor, recentMonths: recentMonths, vicHolidays: vicHolidays, nightInfo: nightInfo, phFlag: phFlag, holidayQuestions: holidayQuestions, finishProblem: finishProblem, timesProblem: timesProblem, nightFromTemplate: nightFromTemplate, invoiceLines: invoiceLines, amount: amount, prices: prices, monthIssues: monthIssues, billHours: billHours, money: money, invDate: invDate, monthName: monthName, easterSunday: easterSunday, rank: rank, choices: choices, answerRow: answerRow, nightOf: nightOf, phase: phase, melbToUtc: melbToUtc, melbNow: melbNow, autofill: autofill, generateMonth: generateMonth, hoursReport: hoursReport,
 FAULT_REASONS: ['dropped', 'no-show', 'late', 'unapproved swap', 'left early'],
 NO_FAULT_REASONS: ['venue change', 'venue cancelled', 'my call', 'approved swap', 'booking fix', 'cover arranged', 'new booking']
 };
@@ -1950,7 +1953,7 @@ Object.keys(evs).forEach(function (eid) { var e = eventOf(evs[eid][0]) || {}; la
 return;
 }
 var shut = isShut(v.code, iso);
-if (shut && !live.length) { lanes.push('<div class="lane"><h3 class="lane-name">' + vtag(v.code) + '<span>' + esc(v.name) + '</span></h3><div class="shut">' + ico('lock') + '<span class="grow">Closed' + (shut.note && !/^closed$/i.test(shut.note) ? ': ' + esc(shut.note) : '') + '</span><button class="btn ghost" data-reopen="' + esc(v.code + '|' + iso) + '">Reopen</button></div></div>'); return; }
+if (shut && !live.length) { lanes.push('<div class="lane"><h3 class="lane-name">' + vtag(v.code) + '<span>' + esc(v.name) + '</span></h3><div class="shut">' + ico('lock') + '<span class="grow">' + (RL.noDjs(shut.note) ? esc(shut.note) : 'Closed' + (shut.note && !/^closed$/i.test(shut.note) ? ': ' + esc(shut.note) : '')) + '</span><button class="btn ghost" data-reopen="' + esc(v.code + '|' + iso) + '">Reopen</button></div></div>'); return; }
 if (sets.length) lanes.push(lane(v.code, v.name, v.area, sets));
 });
 if (!lanes.length) return '';
@@ -2014,19 +2017,19 @@ var runs = closureRuns(D.closures.filter(function (c) { return c.date >= t; }));
 openSheet('Mark a night closed', '<p class="muted">Closed nights show as closed everywhere, get skipped when you start a month, and nobody is asked if they’re free.</p>' +
 '<div class="grid3" style="margin-top:12px"><label class="f">Venue<select id="cv">' + venues.map(function (v) { return '<option value="' + esc(v.code) + '">' + esc(v.name) + '</option>'; }).join('') + '</select></label>' +
 '<label class="f">From<input id="cd" type="date" min="' + t + '"></label><label class="f">To, if it’s a run<input id="ct" type="date" min="' + t + '"></label></div>' +
-'<label class="f" style="margin-top:12px">Why (optional)<input id="cn" placeholder="e.g. Christmas break"></label><div id="cwarn" role="status"></div><button class="btn go" id="cgo" style="margin-top:14px" disabled>Mark closed</button>' +
+'<label class="f" style="margin-top:12px">Why (optional)<input id="cn" placeholder="e.g. Christmas break"></label><label class="tick"><input type="checkbox" id="cq"> They’re open, just no DJs</label><div id="cwarn" role="status"></div><button class="btn go" id="cgo" style="margin-top:14px" disabled>Mark closed</button>' +
 holidayShortcuts(venues) +
 (runs.length ? '<section class="block"><h3>Already closed</h3><ul class="list">' + runs.map(function (c) { return '<li class="row spread"><span class="grow">' + esc(RL.prettyDate(c.from)) + (c.to !== c.from ? ' to ' + esc(RL.prettyDate(c.to)) : '') + ' · ' + esc(venueName(c.venue)) + (c.note && !/^closed$/i.test(c.note) ? ' <span class="muted">· ' + esc(c.note) + '</span>' : '') + '</span><button class="btn" data-ro="' + esc(c.venue + '|' + c.from + '|' + c.to) + '">Reopen</button></li>'; }).join('') + '</ul></section>' : ''), function (sh) {
 var go = $('#cgo', sh);
 var check = function () {
 var v = $('#cv', sh).value, d = $('#cd', sh).value, to = $('#ct', sh).value || d, bad = d && to < d, n = d && !bad ? RL.dayNum(to) - RL.dayNum(d) + 1 : 0;
-go.disabled = !d || bad; go.textContent = n > 1 ? 'Close ' + n + ' nights' : 'Mark closed';
+go.disabled = !d || bad; go.textContent = $('#cq', sh).checked ? 'No DJs' + (n > 1 ? ' for ' + n + ' nights' : ' that night') : n > 1 ? 'Close ' + n + ' nights' : 'Mark closed';
 var on = d && !bad ? D.shifts.filter(function (x) { return x.venue === v && x.date >= d && x.date <= to && alive(x); }) : [], names = [];
 on.forEach(function (x) { if (x.personId && x.published && names.indexOf(pname(x.personId)) < 0) names.push(pname(x.personId)); });
 $('#cwarn', sh).innerHTML = bad ? '<p class="err-line">The “To” date is before the “From” date.</p>' : on.length ? '<div class="note amber" style="margin:12px 0 0"><p><b>' + plural(on.length, 'set') + (on.length === 1 ? ' is' : ' are') + ' on the roster then and will come off.</b></p>' + (names.length ? '<p>You’ll need to tell ' + nameList(names) + '. It never counts against them.</p><label class="tick"><input type="checkbox" id="cmail"> Email them about it</label>' : '') + '</div>' : '';
 };
-var auto = ''; $$('#cv,#cd,#ct', sh).forEach(function (n) { n.oninput = function () { if (auto && n.id === 'cd' && $('#cn', sh).value === auto) $('#cn', sh).value = ''; check(); }; });
-go.onclick = function () { var d = $('#cd', sh).value, to = $('#ct', sh).value, box = $('#cmail', sh); save(go, 'Closing…', function () { return adm('admin.closeNight', { venue: $('#cv', sh).value, date: d, to: to && to !== d ? to : '', note: $('#cn', sh).value.trim(), notify: !!(box && box.checked) }); }, function (r) { return (r.nights > 1 ? r.nights + ' nights closed' : 'Marked closed') + (box && box.checked && r.emailed != null ? r.emailed ? '. ' + plural(r.emailed, 'email') + ' sent' : '. No emails went out, so let them know' : ''); }); };
+var auto = ''; $('#cq', sh).onchange = check; $$('#cv,#cd,#ct', sh).forEach(function (n) { n.oninput = function () { if (auto && n.id === 'cd' && $('#cn', sh).value === auto) $('#cn', sh).value = ''; check(); }; });
+go.onclick = function () { var d = $('#cd', sh).value, to = $('#ct', sh).value, box = $('#cmail', sh), quiet = $('#cq', sh).checked, why = $('#cn', sh).value.trim(), note = !quiet || RL.noDjs(why) ? why : 'No DJs' + (why ? ': ' + why : ''); save(go, 'Saving…', function () { return adm('admin.closeNight', { venue: $('#cv', sh).value, date: d, to: to && to !== d ? to : '', note: note, notify: !!(box && box.checked) }); }, function (r) { return (quiet ? 'No DJs' + (r.nights > 1 ? ' for ' + r.nights + ' nights' : ' that night') + '. Saved' : r.nights > 1 ? r.nights + ' nights closed' : 'Marked closed') + (box && box.checked && r.emailed != null ? r.emailed ? '. ' + plural(r.emailed, 'email') + ' sent' : '. No emails went out, so let them know' : ''); }); };
 $$('[data-qc]', sh).forEach(function (b) { b.onclick = function () { var x = b.dataset.qc.split('|'); $('#cv', sh).value = x[0]; $('#cd', sh).value = x[1]; $('#ct', sh).value = ''; $('#cn', sh).value = auto = x[2]; check(); $('.sheet-body', sh).scrollTop = 0; go.focus(); }; });
 $$('[data-ro]', sh).forEach(function (b) { b.onclick = function () { var x = b.dataset.ro.split('|'); reopen(b, x[0], x[1], x[2] !== x[1] ? x[2] : ''); }; });
 });
@@ -3209,11 +3212,16 @@ var myRows = function () { return ME.answers.map(function (a) { return Object.as
 var evShift = function (e) { return { date: e.date, venue: 'EVENTS', eventId: e.id, position: '', start: '', role: '' }; };
 var isDj = function () { return RL.splitList(ME.person.roles).map(RL.roleGroup).indexOf('DJ') >= 0; };
 var draftKey = function () { return 'draft.' + ME.person.id; };
-function availNights(m) {
+function availNights(m) { var off = quietAt(m); return usualNights(m).map(function (n) { return { iso: n.iso, venues: n.venues.filter(function (v) { return !off.some(function (x) { return x.code === v.code; }); }) }; }).filter(function (n) { return n.venues.length; }); }
+function quietAt(m) {
+var by = {}, codes = []; usualNights(m).forEach(function (n) { n.venues.forEach(function (v) { if (!by[v.code]) { by[v.code] = { code: v.code, open: 0, noDjs: 0 }; codes.push(v.code); } if (!v.shut) by[v.code].open++; else if (v.shut.noDjs) by[v.code].noDjs++; }); });
+return codes.map(function (c) { return by[c]; }).filter(function (v) { return !v.open; });
+}
+function usualNights(m) {
 return monthDays(m).filter(function (iso) { return iso >= tonight(); }).map(function (iso) {
 var wd = RL.weekday(iso), groups = {}, order = [];
 ME.slots.filter(function (s) { return s.weekday === wd; }).sort(function (a, b) { return byStart(Object.assign({ date: iso }, a), Object.assign({ date: iso }, b)); }).forEach(function (s) { if (!groups[s.venue]) { groups[s.venue] = []; order.push(s.venue); } groups[s.venue].push(s); });
-return { iso: iso, venues: order.map(function (v) { return { code: v, shut: ME.closures.some(function (c) { return (c.venue === v || c.venue === '*') && c.date === iso; }), sets: groups[v].map(function (t) { return { date: iso, venue: v, position: t.position, start: t.start, end: t.end, role: t.role, eventId: '' }; }) }; }) };
+return { iso: iso, venues: order.map(function (v) { return { code: v, shut: ME.closures.filter(function (c) { return (c.venue === v || c.venue === '*') && c.date === iso; })[0], sets: groups[v].map(function (t) { return { date: iso, venue: v, position: t.position, start: t.start, end: t.end, role: t.role, eventId: '' }; }) }; }) };
 }).filter(function (n) { return n.venues.length; });
 }
 function slide(g, done) {
@@ -3229,7 +3237,7 @@ g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
 }
 function meAvail(main) {
 if (ME.months.indexOf(availMonth) < 0) availMonth = ME.months[ME.months.length - 1];
-var mine = myRows(), draft = store.json(draftKey()), nights = availNights(availMonth), due = ME.deadlines[ME.months.indexOf(availMonth)], warned = false;
+var mine = myRows(), draft = store.json(draftKey()), nights = availNights(availMonth), due = ME.deadlines[ME.months.indexOf(availMonth)], warned = false, quiet = quietAt(availMonth), when = availMonth === tonight().slice(0, 7) ? ' for the rest of ' : ' in ';
 var asked = ME.asked.map(meEvent).filter(Boolean), qs = {};
 var on = function (s) { return ME.shifts.filter(function (x) { return x.date === s.date && x.venue === s.venue && RL.norm(x.position) === RL.norm(s.position); })[0]; };
 var keyOf = function (s) { return [s.date, s.venue, s.position, s.start, s.role].join('|'); };
@@ -3239,7 +3247,7 @@ var sent = mine.filter(function (a) { return a.date.slice(0, 7) === availMonth &
 var body = nights.map(function (n) {
 var dl = dayLabel(n.iso);
 return '<section class="night" aria-label="' + esc(dl.wd + ' ' + dl.d) + '"><div class="night-head"><h2>' + esc(dl.d) + ' <span>' + esc(dl.wd) + '</span></h2>' + holPill(n.iso) + '</div>' + n.venues.map(function (v) {
-if (v.shut) return '<div class="shut">' + vtag(v.code) + ico('lock') + esc(meVenue(v.code).name) + ' is closed</div>';
+if (v.shut) return '<div class="shut">' + vtag(v.code) + ico('lock') + (v.shut.noDjs ? 'No DJs at ' + esc(meVenue(v.code).name) : esc(meVenue(v.code).name) + ' is closed') + '</div>';
 return '<div class="lane" style="margin-top:8px"><h3 class="lane-name">' + vtag(v.code) + esc(meVenue(v.code).name) + '</h3>' + v.sets.map(function (s) {
 var t = '<span class="t2"><b>' + esc(timeRange(s)) + '</b>' + (lateHint(s) ? '<br><span class="small muted">' + esc(lateHint(s)) + '</span>' : '');
 if (on(s)) return '<div class="ask">' + t + '</span><span class="pill green">' + ico('check') + 'You’re on this one</span></div>';
@@ -3251,9 +3259,10 @@ var k = 'ev|' + e.id, row = RL.answerRow(ME.person.id, evShift(e), mine); qs[k] 
 return '<section class="next"><p class="pill amber" style="margin:0">Buttons is asking</p><h2 class="when" style="font-size:32px">' + esc(e.name) + '</h2><p><b>' + esc(RL.weekday(e.date) + ' ' + dayLabel(e.date).d) + '</b>' + (e.location ? ' at ' + esc(e.location) : '') + '</p>' + (e.crowd ? '<p>' + esc(e.crowd) + '</p>' : '') + (e.brief ? '<p class="muted">' + esc(e.brief) + '</p>' : '') + '<div class="ask" style="margin-top:12px"><span class="t2"><b>Keen?</b></span>' + seg(k, 'Keen for ' + e.name + '?') + '</div><label class="f">Anything Buttons should know? (optional)<input data-evnote="' + esc(k) + '" value="' + esc(draft[k] && draft[k].note != null ? draft[k].note : qs[k].note) + '" placeholder="e.g. Can’t start before 9pm"></label></section>'; }).join('');
 main.innerHTML = '<div class="narrow"><h1>' + (isDj() ? 'When are you free to spin?' : 'When are you free?') + '</h1><p class="muted">Maybe means “I’ll do it if Buttons is stuck”. Change your mind any time, the latest answer counts.</p>' + evs +
 '<div class="chips" role="group" aria-label="Month" style="margin-top:24px">' + ME.months.map(function (m) { return '<button class="chip" data-mo="' + m + '" aria-pressed="' + (m === availMonth) + '">' + esc(monthName(m)) + '</button>'; }).join('') + '</div>' +
+quiet.map(function (v) { var at = esc(meVenue(v.code).name), mon = when + esc(monthOnly(availMonth)); return '<p class="row" style="margin-top:14px">' + vtag(v.code) + '<span class="grow">' + (v.noDjs ? 'No DJs at ' + at + mon : at + ' is closed' + mon) + ', so nothing to answer there 🫡</span></p>'; }).join('') +
 (nights.length ? (sent.length ? '<p class="good" style="margin-top:14px">' + ico('check') + ' You’ve sent ' + esc(monthOnly(availMonth)) + '. <span class="muted">Edit away if something’s changed.</span></p>' : due ? '<p>' + (due < tonight() ? 'This was due ' + esc(RL.prettyDate(due)) + '. Still worth sending 🙏' : '<b>Due ' + esc(RL.prettyDate(due)) + '</b>') + '</p>' : '') +
 (days.length ? '<details class="card" style="margin-top:12px"><summary>In a rush? Fill the blanks</summary><p class="small muted">Only fills the ones you haven’t answered.</p>' + days.map(function (d) { return '<div class="ask"><span class="t2"><b>All ' + d + 's</b></span><span class="seg" role="group" aria-label="Fill blank ' + d + 's">' + [['yes', 'Yes'], ['maybe', 'Maybe'], ['no', 'No']].map(function (o) { return '<button type="button" data-fill="' + d + '|' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</span></div>'; }).join('') + '</details>' : '') + body :
-'<div class="empty"><p><b>Nothing to answer for ' + esc(monthOnly(availMonth)) + '</b></p><p class="muted">No open nights on your list that month.</p></div>') +
+'<div class="empty"><p><b>Nothing to answer for ' + esc(monthOnly(availMonth)) + '</b></p><p class="muted">' + (quiet.length ? 'Put your feet up 😎 You’ll be asked again when it’s back on.' : 'No open nights on your list that month.') + '</p></div>') +
 (Object.keys(qs).length ? '<div class="sendbar"><span class="count" role="status"><b id="cnt"></b><span class="small muted">answered</span></span><button class="btn go" id="send">Send to Buttons</button></div>' : '') + '</div>';
 var stale = Object.keys(draft).filter(function (k) { var q = qs[k], d = draft[k]; return q ? !!d.answer && d.answer === q.saved && (d.note == null || d.note.trim() === (q.note || '')) : k.indexOf('ev|') === 0 || k.slice(0, 7) === availMonth; });
 var keep = function () { Object.keys(draft).forEach(function (k) { if (qs[k] && qs[k].e) draft[k].on = qs[k].e.date; }); store.set(draftKey(), Object.keys(draft).length ? JSON.stringify(draft) : ''); };
@@ -3338,7 +3347,11 @@ if (!x) return; main.innerHTML = '<div class="narrow"><h1 class="hey" tabindex="
 }
 function lineupHtml(rows, closures, many) {
 var by = {}; rows.forEach(function (r) { (by[r.date] = by[r.date] || { sets: [], shut: [] }).sets.push(r); });
-(closures || []).forEach(function (c) { if (!RL.dayNum(c.date) || (by[c.date] && by[c.date].sets.some(function (s) { return s.venue === c.venue; }))) return; (by[c.date] = by[c.date] || { sets: [], shut: [] }).shut.push(c.venue); });
+var last = {}; (closures || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (c) {
+if (!RL.dayNum(c.date) || (by[c.date] && by[c.date].sets.some(function (s) { return s.venue === c.venue; }))) return;
+var r = last[c.venue]; if (r && r.noDjs === c.noDjs && RL.dayNum(c.date) - RL.dayNum(r.to) <= 1) { r.to = c.date; return; }
+r = last[c.venue] = { venue: c.venue, from: c.date, to: c.date, noDjs: c.noDjs }; (by[c.date] = by[c.date] || { sets: [], shut: [] }).shut.push(r);
+});
 var dates = Object.keys(by).sort(), t = nowMin(); if (!dates.length) return '<div class="empty"><p><b>' + (many ? 'Still in the mix' : 'Nothing announced yet') + '</b></p><p class="muted">' + (many ? 'The next line-up hasn’t dropped yet. Check back soon.' : 'Check back soon.') + '</p></div>';
 return dates.map(function (d) {
 var dl = dayLabel(d), groups = {}, order = [];
@@ -3348,7 +3361,7 @@ var g = groups[k], s0 = g[0], v = lineNames[s0.venue] || s0.venue;
 return '<div class="lane">' + (many || s0.event ? '<h3 class="lane-name">' + vtag(s0.venue) + '<span>' + esc(s0.event || v) + '</span>' + (s0.event && s0.location ? '<small>' + esc(s0.location) + '</small>' : '') + '</h3>' : '') + byRoom(g, function (s) {
 var now = s.name && RL.phase(s, t) === 'now';
 return '<div class="set ' + (now ? 'live' : s.name ? '' : 'open') + '"><span class="t">' + (s.start ? esc(RL.prettyTime(s.start)) + '<br>' + esc(s.end ? RL.prettyTime(s.end) : 'close') : 'Time<br>TBC') + '</span><span class="who">' + esc(s.name || 'TBC') + (RL.roleGroup(s.position) === 'DJ' || !s.event ? '' : '<span class="pos">' + esc(s.position) + '</span>') + '</span><span class="st">' + (now ? '<span class="pill green">' + EQ + 'On now</span>' : s.confirmed ? '<span class="good">' + ico('check') + ' Confirmed</span>' : '') + '</span></div>'; }) + '</div>';
-}).join('') + by[d].shut.map(function (c) { return '<div class="lane"><div class="shut">' + (many ? vtag(c) : '') + ico('lock') + (many ? esc(lineNames[c] || c) + ' is closed' : 'Closed') + '</div></div>'; }).join('') + '</div></section>';
+}).join('') + by[d].shut.map(function (c) { var at = esc(lineNames[c.venue] || c.venue); return '<div class="lane"><div class="shut">' + (many ? vtag(c.venue) : '') + ico('lock') + '<span class="grow">' + (c.noDjs ? 'No DJs' + (many ? ' at ' + at : '') : many ? at + ' is closed' : 'Closed') + (c.to !== c.from ? ', ' + esc(RL.prettyDate(c.from)) + ' to ' + esc(RL.prettyDate(c.to)) : '') + '</span></div></div>'; }).join('') + '</div></section>';
 }).join('');
 }
 var lineNames = {};
