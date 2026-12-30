@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'sha256-G1fs9fRgNfjFkHiwEeFyu9JZsFMgKLfxPlLT+2nyj60=' 'sha256-yfsbcIYFS/1Q4CM96zon+z4DimHsJKNNj+2hrpecU5U=' 'sha256-2EbbH9WH1GsUc77snyzw2+7m+dhnoVjmm+3psRCYVq4=' 'sha256-EqcJnjaq7bZVnAxeGmOrlaWsSW4UkIYrVICM/wiPJDM=' 'sha256-lM1dL0bapXTedXBE0DPWo7z2JCJWsWL9x/Ye2S4gu44='; worker-src blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'sha256-DujHww5eC7sGR9+v4kIi7UHZe+wMLUMDeEciKGPijzg=' 'sha256-godW7KuV1xR6PURwQisMCc4CipxBHqpzMBMruYwpSz4=' 'sha256-2EbbH9WH1GsUc77snyzw2+7m+dhnoVjmm+3psRCYVq4=' 'sha256-EqcJnjaq7bZVnAxeGmOrlaWsSW4UkIYrVICM/wiPJDM=' 'sha256-HVNRM0o5wvNsH0g+HFcxNY5GfCPWK9HqY8c4FcRYpHU='; worker-src blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1B1416">
@@ -309,7 +309,7 @@ body.locked .toasts { bottom: auto; top: max(12px, env(safe-area-inset-top)); }
 .fader[data-at=""]::before { opacity: 0; } .fader[data-at="yes"] { --cap: var(--green); --at: 0; } .fader[data-at="maybe"] { --cap: var(--amber); --at: 1; } .fader[data-at="no"] { --cap: #9C888E; --at: 2; }
 .fader.drag, .fader.drag button { cursor: grabbing; } .fader.drag::before { transition: background-color .15s; }
 @media (max-width: 359px) { .lane .fader { width: 100%; } }
-.tt, .pair { touch-action: manipulation; } .tt { position: relative; aspect-ratio: 360 / 184; max-width: 480px; margin: 0 0 22px; border-radius: 16px; border: 1px solid #5A484D; background: linear-gradient(150deg, #3A2D31, #261C1F 55%, #1D1518); box-shadow: 0 10px 20px rgba(8, 3, 4, .5); }
+.tt, .pair { touch-action: manipulation; user-select: none; -webkit-user-select: none; } .tt { position: relative; aspect-ratio: 360 / 184; max-width: 480px; margin: 0 0 22px; border-radius: 16px; border: 1px solid #5A484D; background: linear-gradient(150deg, #3A2D31, #261C1F 55%, #1D1518); box-shadow: 0 10px 20px rgba(8, 3, 4, .5); }
 .tt::before { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; --s: radial-gradient(circle, #140E10 3.4px, #4A3B40 3.6px 4.2px, transparent 4.6px); background: var(--s) 10px 10px / 10px 10px, var(--s) calc(100% - 10px) 10px / 10px 10px, var(--s) 10px calc(100% - 10px) / 10px 10px, var(--s) calc(100% - 10px) calc(100% - 10px) / 10px 10px; background-repeat: no-repeat; }
 .tt svg { display: block; } .plat { position: absolute; left: 6.11%; top: 5.43%; width: 45.56%; aspect-ratio: 1; } .plat > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .rec-in { position: absolute; inset: 5.5%; } .shine, .rec { position: absolute; inset: 0; border-radius: 50%; } .shine svg, .rec svg { width: 100%; height: 100%; }
 .rec { cursor: grab; touch-action: pan-y; } .tt.cued .rec { touch-action: none; } .rec:active { cursor: grabbing; } .rec-in.fresh { animation: dropon .5s .25s var(--ease) both; } @keyframes dropon { from { transform: translateY(-22px) scale(1.09); opacity: 0; } }
@@ -392,7 +392,7 @@ body.locked .toasts { bottom: auto; top: max(12px, env(safe-area-inset-top)); }
 <noscript>This page needs JavaScript turned on.</noscript>
 <script>
 window.RL_LOGO = 'data:image/webp;base64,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';
-window.RL_API = 'https://script.google.com/macros/s/AKfycbzfQNKzKhvusRpOEpUrqR6jRiCEgCxRzbp9PPxjBSqzrq8CTG0Wd5MoDqI_1VFJB9XE/exec'; window.RL_TEST = true;
+window.RL_API = 'https://script.google.com/macros/s/AKfycbzfQNKzKhvusRpOEpUrqR6jRiCEgCxRzbp9PPxjBSqzrq8CTG0Wd5MoDqI_1VFJB9XE/exec'; window.RL_TEST = true; window.RL_BUILD = '7997d960';
 </script>
 <script>
 var RL = (function () {
@@ -421,6 +421,7 @@ if (!m) return null;
 var h = +m[1], mi = +(m[2] || 0);
 if (m[3] === 'pm' && h < 12) h += 12;
 if (m[3] === 'am' && h === 12) h = 0;
+if (mi > 59 || h * 60 + mi > DAY) return null; // 21:60 typed in the sheet isn't a time
 return h * 60 + mi;
 }
 function fmtMin(m) {
@@ -450,7 +451,8 @@ var d = new Date(n * 86400000);
 return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
 }
 function pad(n) { return (n < 10 ? '0' : '') + n; }
-function weekday(iso) { return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(dayNum(iso) * 86400000).getUTCDay()]; }
+var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function weekday(iso) { return WEEKDAYS[new Date(dayNum(iso) * 86400000).getUTCDay()]; }
 function prettyDate(iso) {
 var d = new Date(dayNum(iso) * 86400000);
 return weekday(iso).slice(0, 3) + ' ' + d.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()];
@@ -475,7 +477,8 @@ var group = roleGroup(shift.role);
 var roles = splitList(person.roles).map(roleGroup);
 if (roles.indexOf(group) < 0) return 'not a ' + group;
 var ev = shift.eventId && ctx.eventsById ? ctx.eventsById[shift.eventId] : null;
-var where = norm(ev ? ev.location : '') + ' ' + norm(ev ? ev.name : '');
+var at = (ctx.venues || []).filter(function (v) { return v.code === shift.venue && shift.venue !== 'EVENTS'; })[0]; // "LKF Bar" counts, not just the code
+var where = norm(ev ? ev.location : '') + ' ' + norm(ev ? ev.name : '') + ' ' + norm(at ? at.name : '');
 var raw = splitList(person.blocked), blocked = raw.map(norm);
 for (var i = 0; i < blocked.length; i++) {
 if (blocked[i] && (where.indexOf(blocked[i]) >= 0 || norm(shift.venue) === blocked[i])) return 'never at ' + raw[i];
@@ -550,7 +553,7 @@ function noticeHours(shift, nowLocalMin) { return Math.round((window_(shift)[0] 
 function rank(shift, ctx) {
 var venuesByCode = indexBy(ctx.venues, 'code');
 var eventsById = indexBy(ctx.events, 'id');
-var c2 = { access: ctx.access, eventsById: eventsById };
+var c2 = { access: ctx.access, venues: ctx.venues, eventsById: eventsById };
 var month = String(shift.date).slice(0, 7);
 var loads = {};
 (ctx.shifts || []).forEach(function (s) {
@@ -589,7 +592,7 @@ if (s.personId && String(s.date).slice(0, 7) === month && norm(s.status) !== 'ca
 });
 var out = [];
 (ctx.people || []).forEach(function (p) {
-var block = blockReason(p, shift, { access: ctx.access, eventsById: eby });
+var block = blockReason(p, shift, { access: ctx.access, venues: ctx.venues, eventsById: eby });
 if (block === 'not a ' + roleGroup(shift.role) || block === 'inactive' || block === 'awaiting approval') return; // still bookable by typing their name
 var row = answerRow(p.id, shift, ctx.avail), cf = conflicts(p.id, shift, ctx.shifts, vby, eby);
 out.push({ personId: p.id, name: p.name, guest: norm(p.status) === 'guest', answer: row ? norm(row.answer) : '', note: row ? row.note || '' : '', load: loads[p.id] || 0,
@@ -723,7 +726,7 @@ return hit;
 }
 function askWho(d, month) {
 var due = expectedFor(d.access, d.venues, d.deadlineDay, d.slots, d.closures), sent = {}, open = {};
-(d.avail || []).forEach(function (a) { if (!a.eventId && a.venue !== 'EVENTS' && String(a.date).slice(0, 7) === month) sent[a.personId] = 1; });
+(d.avail || []).forEach(function (a) { if (!a.eventId && a.venue !== 'EVENTS' && String(a.date).slice(0, 7) === month && norm(a.answer)) sent[a.personId] = 1; });
 (d.venues || []).forEach(function (v) { if (norm(v.active) !== 'no' && v.code !== 'EVENTS') open[v.code] = generateMonth(v.code, month, d.slots, [], function () { return ''; }, d.closures); });
 return (d.people || []).filter(function (p) { return p.id !== d.owner && !sent[p.id] && due(p, month); }).map(function (p) {
 var at = (d.venues || []).filter(function (v) { return open[v.code] && (d.access || []).some(function (a) { return a.personId === p.id && a.venue === v.code && norm(a.allowed) !== 'no' && open[v.code].some(function (s) { return roleGroup(s.role) === roleGroup(a.role); }); }); });
@@ -866,7 +869,8 @@ var read = function (col, what, blank) { var n = amount(b[col]); return n === nu
 var rate = read('rate', 'hourly rate'), extra = String(b.nightlyExtra || '').split('|'), fee = String(b.monthlyFee || '').split('|'), blank = function (v) { return !String(v || '').trim(); };
 if (!rate && !wrong.length) bad('hourly rate', b.rate);
 var p = { rate: rate, ph: read('phRate', 'public holiday rate', 0) || rate, minH: read('minHours', 'minimum hours', 1) || 1, payout: read('payoutRate', 'DJ payout rate', 0), extra: null, fee: null, wrong: wrong };
-if (!blank(b.nightlyExtra)) { if (extra.length === 3 && amount(extra[2]) >= 0 && amount(extra[2]) !== null) p.extra = { day: norm(extra[0]), item: extra[1].trim(), price: amount(extra[2]) }; else bad('nightly extra', b.nightlyExtra); }
+if (['me', 'all'].indexOf(norm(b.bills)) < 0) bad('“bills” column', b.bills); // me = the owner's own hours, all = every DJ's
+if (!blank(b.nightlyExtra)) { if (extra.length === 3 && WEEKDAYS.map(norm).indexOf(norm(extra[0])) >= 0 && amount(extra[2]) >= 0 && amount(extra[2]) !== null) p.extra = { day: norm(extra[0]), item: extra[1].trim(), price: amount(extra[2]) }; else bad('nightly extra', b.nightlyExtra); }
 if (!blank(b.monthlyFee)) { if (fee.length === 2 && amount(fee[1]) >= 0 && amount(fee[1]) !== null) p.fee = { item: fee[0].trim(), price: amount(fee[1]) }; else bad('monthly fee', b.monthlyFee); }
 return p;
 }
@@ -954,7 +958,10 @@ if (!peopleById[s.personId]) out.push({ id: s.id, kind: 'who', text: label + ': 
 if (!done(s)) { out.push({ id: s.id, kind: 'future', text: label + ': hasn’t happened yet' }); return; }
 var dst = clockChange(s); if (dst) out.push({ id: s.id, kind: 'clocks', text: label + ': the clocks changed during this set, so it was really ' + dst.real + ' h. It’s billed as ' + dst.clock + ' h. Change the finish time if you go by real hours' });
 if (!s.published) out.push({ id: s.id, kind: 'draft', text: label + ': still a draft, but it’s counted here. Publish it, or take it off if it didn’t happen' });
-if (!s.actualEnd) out.push({ id: s.id, kind: 'no finish', text: label + ': no finish time, so the scheduled time will be used' });
+var billed = billHours(s) + ' h'; // for times typed straight into the sheet, where nothing checks them
+if (toMin(s.start) == null || (!s.actualEnd && toMin(s.end) == null)) out.push({ id: s.id, kind: 'time', text: label + ': I can’t read its times, so it’s down as ' + billed + '. Fix them first' });
+else if (s.actualEnd && finishProblem(s, s.actualEnd)) out.push({ id: s.id, kind: 'finish', text: label + ': the finish time says “' + s.actualEnd + '”, which makes it ' + billed + '. Check it' });
+else if (!s.actualEnd) out.push({ id: s.id, kind: 'no finish', text: label + ': no finish time, so the scheduled time will be used' });
 else if (s.endSource === 'auto') out.push({ id: s.id, kind: 'auto', text: label + ': nobody said when it finished, so the scheduled time was used' });
 else if (s.endSource && ['admin', 'manual'].indexOf(s.endSource) < 0) {
 var over = hours({ date: s.date, start: s.start, end: s.actualEnd }) - hours(s); // a DJ's own time goes on the invoice, so anything over half an hour out gets a look
@@ -1427,11 +1434,13 @@ var $ = function (s, el) { return (el || document).querySelector(s); };
 var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
 var app = $('#app');
 var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+var NS = 'rl.' + (window.RL_API && !window.RL_TEST ? 'live.' : '');
+var kept = {}; // for a phone that won't remember anything (storage full or blocked): good until the page is closed
 var store = {
-get: function (k) { try { return localStorage.getItem('rl.' + k); } catch (e) { return null; } },
-set: function (k, v) { try { if (v === '' || v == null) localStorage.removeItem('rl.' + k); else localStorage.setItem('rl.' + k, v); } catch (e) { /* private mode */ } },
+get: function (k) { if (k in kept) return kept[k]; try { return localStorage.getItem(NS + k); } catch (e) { return null; } },
+set: function (k, v) { var none = v === '' || v == null; delete kept[k]; try { if (none) localStorage.removeItem(NS + k); else localStorage.setItem(NS + k, v); } catch (e) { kept[k] = none ? null : String(v); } },
 tidyDrafts: function (today) {
-try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('rl.draft.') !== 0) return; k = k.slice(3); var d = store.json(k); Object.keys(d).forEach(function (n) { var night = d[n] && d[n].on || n.split('|')[0]; if (!(night >= today) || night === 'ev') delete d[n]; }); store.set(k, Object.keys(d).length ? JSON.stringify(d) : ''); }); } catch (e) { /* private mode */ }
+try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(NS + 'draft.') !== 0) return; k = k.slice(NS.length); var d = store.json(k); Object.keys(d).forEach(function (n) { var night = d[n] && d[n].on || n.split('|')[0]; if (!(night >= today) || night === 'ev') delete d[n]; }); store.set(k, Object.keys(d).length ? JSON.stringify(d) : ''); }); } catch (e) { /* private mode */ }
 },
 json: function (k) { try { return JSON.parse(store.get(k) || 'null') || {}; } catch (e) { return {}; } }
 };
@@ -1529,12 +1538,17 @@ function previewClock(mid) {
 if (!DEMO || mid === midSet) return; midSet = mid; window.RL_DEMO_NOW = mid ? CLOCKS[mid][0] : setTo;
 if (Demo.at) Demo.at(window.RL_DEMO_NOW); D = null; ME = null;
 }
+function strip(here) {
+var desk = here === 'desk' && D, w = !desk ? (window.RL_TEST ? 'Test site 🧪 This isn’t the real roster.' : '') : D.test ? (window.RL_TEST ? 'Test site 🧪 This isn’t the real roster.' : 'Test mode 🧪') + ' Every email comes to you and nobody else.' : window.RL_TEST ? 'Careful 👀 This is the test page, but it’s on the real roster. Emails go to real people.' : '';
+if (desk && D.startOk === false) w += (w ? ' ' : '') + 'Your roster sheet doesn’t say which month it starts. In its Settings tab, next to startMonth, type it like 2027-01.';
+return w ? '<div class="preview"><div><p>' + w + '</p></div></div>' : '';
+}
 function shell(sub, tabs, body, stamp, logo) {
 var here = parseHash().path[0] || '';
 var views = [['#/', 'A stranger', ''], ['#/desk', 'You (the desk)', 'desk'], ['#/me?t=demo-mu', 'A DJ (Mu)', 'me'], ['#/me?t=demo-mu&mid=1', 'Mu, mid-set', 'me', '1'], ['#/me?t=demo-mu&mid=2', 'Mu, hitting 50', 'me', '2'], ['#/me?t=demo-clintoncai', 'A Discovery DJ', 'me'], ['#/join', 'New sign-up', 'join'], ['#/client?c=demo-lkf', 'A venue', 'client']];
 if (SHOW) { var own = '#/me?t=' + STAR.t; views = [[own, STAR.name + '’s page', 'me'], [own + '&mid=1', 'Mid-set', 'me', '1'], [own + '&mid=2', 'Hitting 50 sets', 'me', '2'], ['#/', 'Front page', '']]; }
 app.innerHTML = '<a class="skip" href="#main">Skip to the page</a>' +
-(DEMO ? '<div class="preview"><div><p>Preview' + (SHOW ? ' with made-up gigs' : '') + ', set to ' + (midSet ? CLOCKS[midSet][1] : '1 December') + '. Nothing is saved or sent.</p><nav aria-label="Preview as">' + views.map(function (v) { return '<a href="' + v[0] + '" data-mid="' + (v[3] || '') + '"' + (v[2] === here && (v[3] || '') === midSet && (here !== 'me' || !ME || v[0].indexOf(ME.t) > 0) ? ' aria-current="page"' : '') + '>' + v[1] + '</a>'; }).join('') + '</nav></div></div>' : window.RL_TEST ? '<div class="preview"><div><p>Test site 🧪 This isn’t the real roster.' + (here === 'desk' ? ' Every email comes to you and nobody else.' : '') + '</p></div></div>' : '') +
+(DEMO ? '<div class="preview"><div><p>Preview' + (SHOW ? ' with made-up gigs' : '') + ', set to ' + (midSet ? CLOCKS[midSet][1] : '1 December') + '. Nothing is saved or sent.</p><nav aria-label="Preview as">' + views.map(function (v) { return '<a href="' + v[0] + '" data-mid="' + (v[3] || '') + '"' + (v[2] === here && (v[3] || '') === midSet && (here !== 'me' || !ME || v[0].indexOf(ME.t) > 0) ? ' aria-current="page"' : '') + '>' + v[1] + '</a>'; }).join('') + '</nav></div></div>' : strip(here)) +
 '<header class="top"><div class="top-in"><div class="brand' + (logo ? ' big' : '') + '"><img src="' + window.RL_LOGO + '" width="960" height="152" alt="Redline Artistry">' + (logo ? '' : '<span>' + esc(sub) + '</span>') + (stamp == null ? '' : '<button class="btn ghost small stamp" id="fresh" aria-label="Updated ' + clock(stamp) + '. Refresh">Updated ' + clock(stamp) + ' ' + ico('refresh') + '</button>') + '</div>' +
 (tabs ? '<nav class="tabs" aria-label="Sections">' + tabs + '</nav>' : '') + '</div></header><main id="main" tabindex="-1">' + (body || '') + '</main>';
 document.title = sub + ' · REDLINE Roster';
@@ -2153,6 +2167,7 @@ group('Yes', 'green', g.yes) + group('Maybe: if you’re stuck', 'amber', g.mayb
 '<div class="sheet-foot"><div id="mailbox"></div><button class="btn go wide" id="save" disabled>Pick someone first</button></div>';
 openSheet(RL.weekday(s.date) + ' ' + dayLabel(s.date).d, html, function (sh) {
 var noted = function () { var n = $('#note', sh); return n ? n.value.trim() : ''; };
+var added = null; // a new guest who saved when the set didn't, so trying again doesn't add them twice
 var act = null, pick = null, typed = null, reason = req ? 'dropped' : null, saveBtn = $('#save', sh);
 var row = function () { return rows.filter(function (c) { return c.personId === pick; })[0]; };
 var swapWhy = RL.FAULT_REASONS.concat(['my call', 'approved swap', 'venue change', 'booking fix']);
@@ -2196,7 +2211,7 @@ if (act === 'cover') return finish('Checking who’s free…', function () { ret
 if (!live && !typed && !reqs.length && (act === 'off' || act === 'assign')) { closeSheet(true); return quickPick(s, act === 'off' ? '' : pick, c && act === 'assign' ? c.block || c.clash.length : act === 'assign'); }
 if (act === 'off') return finish('Saving…', function () { return adm('admin.assign', { shiftId: s.id, personId: '', reason: reason, note: note, notify: mail, was: on }); }, told(curName + ' is off. The set is open'));
 var name = typed ? typed.name : pname(pick), odd = c ? c.block || c.clash.length : pick && !c;
-var addGuest = typed ? function () { return adm('admin.savePerson', { person: { name: typed.name, roles: s.role, status: 'guest' }, access: s.venue === 'EVENTS' ? [] : [{ venue: s.venue, role: s.role, allowed: 'yes' }] }).then(function (r) { return r.person.id; }); } : function () { return Promise.resolve(pick); };
+var addGuest = typed ? function () { if (added && added.as === name) return Promise.resolve(added.id); return adm('admin.savePerson', { person: { name: typed.name, roles: s.role, status: 'guest' }, access: s.venue === 'EVENTS' ? [] : [{ venue: s.venue, role: s.role, allowed: 'yes' }] }).then(function (r) { added = { as: name, id: r.person.id }; return r.person.id; }); } : function () { return Promise.resolve(pick); };
 finish('Saving…', function () { return addGuest().then(function (pid) { return adm('admin.assign', { shiftId: s.id, personId: pid, reason: reason, note: (odd ? 'override' + (note ? ': ' : '') : '') + note, notify: mail, was: on }).then(function (r) { return { pid: pid, emailed: r.emailed, shift: typed ? null : r.shift, log: r.log }; }); }); },
 told(name + ' is on' + (live ? '' : ' (draft)')), !live || ph === 'past' || mail || (pick && pick === 'P001') ? null : function (r) { letKnow(r.pid, s.id); });
 };
@@ -2294,7 +2309,7 @@ var R = D.reminders; if (!R || m < (D.startMonth || '') || m <= tonight().slice(
 var days = RL.askDays(m, D.deadlineDay || 25), log = R.sent[m] || {}, bits = ['first', 'last'].map(function (k) {
 var x = log[k]; if (x && x.ids.length) return askWords[k] + ' emailed ' + esc(RL.prettyDate(x.at.slice(0, 10))) + ' to ' + plural(x.ids.length, 'DJ');
 return R.on && days[k] >= tonight() ? askWords[k] + ' goes out ' + esc(RL.prettyDate(days[k])) : ''; }).filter(Boolean);
-return '<p class="small muted" id="asks" style="margin-top:10px">' + (bits.length ? bits.join(' · ') : R.on ? 'No more emails for ' + esc(monthOnly(m)) : 'Availability emails are off') + '. <a href="#/desk/setup" style="padding:14px 6px;margin:0 -6px">' + (R.on ? 'Change' : 'Turn them on') + '</a></p>';
+return '<p class="small muted" id="asks" style="margin-top:10px">' + (bits.length ? bits.join(' · ') : R.on ? 'No more emails for ' + esc(monthOnly(m)) : 'Availability emails are off') + '. <a href="#/desk/setup" style="padding:15px 6px;margin:0 -6px">' + (R.on ? 'Change' : 'Turn them on') + '</a></p>';
 }
 function asksHtml() {
 var R = D.reminders, head = '<section class="block" id="asks"><h2>Asking for availability</h2>'; if (!R) return head + '<p class="muted">This needs the newest code in your roster sheet first.</p></section>';
@@ -2361,12 +2376,13 @@ if (!ev.name || !ev.date) return toast('It needs a name and a date', true);
 var on = e ? D.shifts.filter(function (s) { return s.eventId === e.id && s.personId && s.published && alive(s); }).length : 0, odd = e ? '' : oddTimes(sh); if (odd) return toast(odd, true);
 save(this, 'Saving…', function () { return adm('admin.saveEvent', { event: e ? Object.assign(changed(ev, e), { id: e.id }) : ev, slots: e ? [] : readSets(sh) }); }, e ? 'Saved' + (on && ev.date !== e.date ? '. Tell everyone the new date, they’ll need to confirm again' : '') : 'Event saved. Now choose who to ask');
 };
-if ($('#cancel', sh)) $('#cancel', sh).onclick = function () {
-var names = []; D.shifts.forEach(function (s) { if (s.eventId === e.id && s.personId && alive(s) && names.indexOf(pname(s.personId)) < 0) names.push(pname(s.personId)); });
+var sure = function () {
+var before = $('#cx', sh).innerHTML, names = []; D.shifts.forEach(function (s) { if (s.eventId === e.id && s.personId && alive(s) && names.indexOf(pname(s.personId)) < 0) names.push(pname(s.personId)); });
 $('#cx', sh).innerHTML = '<div class="note red"><p><b>Cancel ' + esc(e.name) + '?</b> All its sets come off.' + (names.length ? ' You’ll need to tell ' + nameList(names) + '.' : '') + '</p><div class="row" style="margin-top:10px"><button class="btn go" id="yes">Cancel the event</button><button class="btn" id="nope">Keep it</button></div></div>';
-$('#yes', sh).onclick = function () { save(this, 'Cancelling…', function () { return adm('admin.saveEvent', { event: { id: e.id, status: 'cancelled' } }); }, 'Event cancelled'); }; $('#nope', sh).onclick = function () { closeSheet(true); };
+$('#yes', sh).onclick = function () { save(this, 'Cancelling…', function () { return adm('admin.saveEvent', { event: { id: e.id, status: 'cancelled' } }); }, 'Event cancelled'); }; $('#nope', sh).onclick = function () { if (!sh._dirty) return closeSheet(true); $('#cx', sh).innerHTML = before; $('#cancel', sh).onclick = sure; $('#cancel', sh).focus(); }; // halfway through an edit? Then only the question goes
 $('#nope', sh).focus();
 };
+if (e) $('#cancel', sh).onclick = sure;
 }, true);
 }
 function eventSetSheet(e) {
@@ -2429,7 +2445,7 @@ $$('[data-role]', sh).forEach(function (b) { b.onclick = function () { b.setAttr
 var clash = function () { var k = nameKey($('[data-k="name"]', sh).value); return k && D.people.filter(function (x) { return x.id !== p.id && [x.name].concat(RL.splitList(x.aliases)).some(function (n) { return nameKey(n) === k; }); })[0]; };
 $('[data-k="name"]', sh).oninput = function () { var c = clash(); $('#dupe', sh).innerHTML = c ? '<span class="warn">There’s already a ' + esc(c.name) + ' in People (' + esc(c.status) + ').</span>' : ''; };
 $('[data-k="email"]', sh).oninput = function () { var x = sameAs(this.value); $('#dupmail', sh).textContent = x ? x.name + ' already uses that email. If two people share one, neither can sign in with Google.' : ''; };
-$$('[data-mail]', sh).forEach(function (b) { b.onclick = function () { var yes = !!b.dataset.mail; save(b, 'Saving…', function () { return adm('admin.newEmail', { personId: p.id, email: p.newEmail, ok: yes }); }, yes ? p.name + '’s email is saved' : p.email ? p.name + ' keeps the old one' : 'Not added'); }; });
+$$('[data-mail]', sh).forEach(function (b) { b.onclick = function () { var yes = !!b.dataset.mail; if (sh._dirty) return toast('You’ve changed other things here. Save those first, then come back to this', true); save(b, 'Saving…', function () { return adm('admin.newEmail', { personId: p.id, email: p.newEmail, ok: yes }); }, yes ? p.name + '’s email is saved' : p.email ? p.name + ' keeps the old one' : 'Not added'); }; });
 if ($('#relink', sh)) $('#relink', sh).onclick = function () {
 sureLink($('#swap', sh), p.name + '’s link', function (b) {
 save(b, 'Making it…', function () { return adm('admin.newLink', { personId: p.id }); }, null).then(function (ok) { var q = person(p.id); if (ok && q) reachOut({ title: 'New link for ' + q.name, intro: 'The old one’s switched off. Nothing has been sent. Only send this to them.', text: 'Hey ' + q.name + ' 👋 your roster page has a new link. The old one doesn’t work any more, so save this one to your home screen:\n' + myLink(q) + '\n\nIt’s just for you 🤫' }); });
@@ -2795,7 +2811,8 @@ openSheet(a.name, '<div class="aw-big">' + AW.art(a, true) + '</div>' + (a.on &&
 }
 function hangLater(el) {
 var hang = function (i) { i.setAttribute('href', i.getAttribute('data-href')); i.removeAttribute('data-href'); }, l = $$('image[data-href]', el); if (!window.IntersectionObserver) return l.forEach(hang);
-var near = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; near.unobserve(e.target); $$('image[data-href]', e.target).forEach(hang); }); }, { rootMargin: '400px 0px' });
+if (el._near) el._near.disconnect(); // the last lot of tiles is gone
+var near = el._near = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; near.unobserve(e.target); $$('image[data-href]', e.target).forEach(hang); }); }, { rootMargin: '400px 0px' });
 l.forEach(function (i) { near.observe(i.closest('.aw')); });
 }
 function bindCrate(el, c, mine, deckIt) { hangLater(el); $$('[data-aw]', el).forEach(function (b) { b.onclick = function () { var a = c.levels.concat(c.items, c.made).filter(function (x) { return x.id === b.dataset.aw; })[0]; if (a) awardSheet(a, mine, deckIt); }; }); }
@@ -3102,10 +3119,18 @@ $('#lf', main).onsubmit = function (e) { e.preventDefault(); var v = $('#lk', ma
 function forgetMe() { if (ME) store.set(draftKey(), ''); store.set('me', ''); store.set('mine', ''); ME = null; if (location.hash === '#/me') route_(); else location.hash = '#/me'; }
 var meTick = 0; // goes up with every save and refresh, so an older answer never lands on top of a newer one
 function meApi(action, body) { meTick++; return api(action, Object.assign({ t: ME.t }, body)); }
-function meReload() { var t = ME.t; meTick++; return api('me.get', { t: t }).then(function (r) { ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); return redraw(); }); }
+function meReload() { var t = ME.t, my = ++meTick; return api('me.get', { t: t }).then(function (r) { if (my !== meTick || !ME || ME.t !== t) return true; ME = r; ME.t = t; meAt = nowMin(); meSeen = Date.now(); return redraw(); }); }
 function meSave(btn, label, job, msg) { return run(btn, label, job).then(function (r) { if (!r) return; closeSheet(true); toast(msg); return meReload().catch(savedOnly); }).catch(fail); }
 function typing() { return $$('#main input, #main textarea').some(function (n) { return n === document.activeElement || n.value !== n.defaultValue || n.checked !== n.defaultChecked; }); }
 document.addEventListener('visibilitychange', function () { if (!document.hidden && ME && Date.now() - meSeen > 3e5 && !$('.sheet') && $('.hey') && !typing()) meReload().catch(function () { /* the stamp still shows how old it is */ }); });
+var looked = Date.now();
+document.addEventListener('visibilitychange', function () {
+var idle = function () { return !document.hidden && !$('.sheet') && !typing() && !unsaved().length; }; if (!window.RL_BUILD || Date.now() - looked < 3e5 || !idle()) return; looked = Date.now();
+fetch('version.txt?' + looked, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
+v = v.trim(); var was = store.json('newer'); if (!/^[0-9a-f]{8}$/.test(v) || v === window.RL_BUILD || (was.v === v && Date.now() - was.at < 9e5) || !idle()) return; // one go every 15 minutes, in case the new page isn't quite out yet
+store.set('newer', JSON.stringify({ v: v, at: Date.now() })); location.reload();
+}).catch(function () { /* no signal: next time */ });
+});
 var meVenue = function (code) { return ME.venues.filter(function (x) { return x.code === code; })[0] || { code: code, name: { LKF: 'LKF Bar', DISC: 'Discovery Fusion BBQ', EVENTS: 'Special event' }[code] || code, address: '' }; };
 var meEvent = function (id) { return ME.events.filter(function (x) { return x.id === id; })[0]; };
 var gigPlace = function (s) { var e = meEvent(s.eventId); return e ? e.name : meVenue(s.venue).name; };
@@ -3257,6 +3282,7 @@ var p = at(e); g.style.setProperty('--at', p); g.dataset.at = A[Math.round(p)];
 var end = function (e) { var f = from, a = f && f.on && e.type === 'pointerup' ? A[Math.round(at(e))] : ''; from = null; if (!f || !f.on) return; g.classList.remove('drag'); done(a); };
 g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
 }
+var onPage = null, sending = false;
 function meAvail(main) {
 if (ME.months.indexOf(availMonth) < 0) availMonth = ME.months[ME.months.length - 1];
 var mine = myRows(), draft = store.json(draftKey()), nights = availNights(availMonth), due = ME.deadlines[ME.months.indexOf(availMonth)], warned = false, quiet = quietAt(availMonth), when = availMonth === tonight().slice(0, 7) ? ' for the rest of ' : ' in ';
@@ -3294,7 +3320,7 @@ var loose = function () { return Object.keys(draft).filter(function (k) { return
 var paint = function () {
 var ks = Object.keys(qs), blank = ks.filter(function (k) { return !val(k); }), n = changed().length;
 if (!$('#cnt', main)) return;
-$('#cnt', main).textContent = (ks.length - blank.length) + '/' + ks.length; $('#send', main).disabled = !n; $('#send', main).textContent = n ? 'Send to Buttons' : loose().length ? 'Tap Yes, Maybe or No too' : ks.length === blank.length ? 'Tap your answers first' : blank.length ? 'Nothing new to send' : 'All sent ✅';
+$('#cnt', main).textContent = (ks.length - blank.length) + '/' + ks.length; $('#send', main).disabled = !n || sending; $('#send', main).textContent = sending ? 'Sending…' : n ? 'Send to Buttons' : loose().length ? 'Tap Yes, Maybe or No too' : ks.length === blank.length ? 'Tap your answers first' : blank.length ? 'Nothing new to send' : 'All sent ✅';
 $$('.seg[data-key]', main).forEach(function (g) { var v = val(g.dataset.key); $$('button', g).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.a === v)); }); g.dataset.at = v || ''; g.style.removeProperty('--at'); g.parentNode.classList.toggle('blank', warned && !v); });
 };
 var put = function (k, a) {
@@ -3313,11 +3339,29 @@ var list = changed().map(function (k) {
 var p = k.split('|'), d = draft[k];
 if (p[0] === 'ev') { var e = meEvent(p[1]); return e ? { date: e.date, venue: 'EVENTS', eventId: e.id, position: '', start: '', role: '', answer: d.answer, note: (d.note != null ? d.note : qs[k] ? qs[k].note : '') || '' } : null; }
 return { date: p[0], venue: p[1], eventId: '', position: p[2], start: p[3], role: p[4], answer: d.answer, note: '' };
-}).filter(Boolean), btn = this;
-btn.disabled = true; btn.textContent = 'Sending…';
-meApi('me.availability', { answers: list }).then(function (r) { var left = {}; loose().forEach(function (k) { left[k] = draft[k]; }); store.set(draftKey(), Object.keys(left).length ? JSON.stringify(left) : ''); return api('me.get', { t: ME.t }).then(function (x) { x.t = ME.t; ME = x; meAt = nowMin(); }, function () { ME.answers = ME.answers.concat(list); }).then(function () { lockedIn(main, r, list); }); })
-.catch(function (e) { paint(); toast(e.offline ? 'Didn’t go through 😬 Your answers are all still here. Check your signal and try again' : e.message, true); if (/aren’t open any more/.test(e.message)) meReload().catch(function () { /* the message still stands */ }); });
+}).filter(Boolean), went = {}, t = ME.t, month = availMonth, here = function () { return ME && ME.t === t; };
+changed().forEach(function (k) { went[k] = { answer: draft[k].answer, note: draft[k].note }; });
+sending = true; paint();
+meApi('me.availability', { answers: list }).then(function (r) {
+if (here()) {
+Object.keys(went).forEach(function (k) {
+var d = onPage.draft[k], q = onPage.qs[k], w = went[k];
+if (d && d.answer === w.answer && d.note === w.note) delete onPage.draft[k]; else if (!d && q && q.saved !== w.answer) onPage.draft[k] = { answer: q.saved, note: q.note }; // they changed it straight back
+if (q) { q.saved = w.answer; if (w.note != null) q.note = w.note.trim(); }
+});
+onPage.keep();
+}
+return api('me.get', { t: t }).then(function (x) { if (here()) { x.t = t; ME = x; meAt = nowMin(); } }, function () { if (here()) ME.answers = ME.answers.concat(list); }).then(function () {
+sending = false; if (!here()) return;
+var more = Object.keys(onPage.draft).some(function (k) { return onPage.draft[k].answer; }), page = $('#main'), y = window.scrollY, on = !!$('#send', page);
+if (on && availMonth === month && !more) return lockedIn(page, r, list);
+if (on) { meAvail(page); window.scrollTo(0, y); }
+toast(plural(r.saved, 'answer') + ' sent ✅' + (more ? ' You’ve changed more since, so tap Send again' : ''));
+});
+})
+.catch(function (e) { sending = false; if (!here()) return; if ($('#send')) onPage.paint(); toast(e.offline ? 'Didn’t go through 😬 Your answers are all still here. Check your signal and try again' : e.message, true); if (/aren’t open any more/.test(e.message)) meReload().catch(function () { /* the message still stands */ }); });
 };
+onPage = { draft: draft, qs: qs, keep: keep, paint: paint };
 paint();
 }
 function lockedIn(main, r, list_) {
@@ -3352,7 +3396,7 @@ function join() {
 var main = shell('Jump on the roster', '', loading('Spinning it up…'));
 start().then(function (r) {
 var venues = r.venues.filter(function (v) { return v.code !== 'EVENTS'; }), chips = function (k, list, first) { return '<div class="chips">' + list.map(function (x) { return '<button type="button" class="chip" data-' + k + '="' + esc(x) + '" aria-pressed="' + (x === first) + '">' + esc(x) + '</button>'; }).join('') + '</div>'; };
-main.innerHTML = '<form class="stack narrow" id="f"><h1>Jump on the roster</h1><p class="muted">Fill this in once. Buttons checks you out, and if it’s a fit you’ll get your own page for gigs and availability. Already on it? <a href="#/me">Sign in</a>.</p>' +
+main.innerHTML = '<form class="stack narrow" id="f"><h1>Jump on the roster</h1><p class="muted">Fill this in once. Buttons checks you out, and if it’s a fit you’ll get your own page for gigs and availability. Already on it? <a href="#/me" style="display:inline-block;padding:14px 8px;margin:-14px -8px">Sign in</a>.</p>' +
 '<label class="f">DJ / stage name<input name="name" autocomplete="nickname" required></label><label class="f">Email<input name="email" type="email" autocomplete="email" required></label><label class="f">Phone, for WhatsApp<input name="phone" type="tel" autocomplete="tel"></label><div class="grid2"><label class="f">Real name<input name="realName" autocomplete="name"></label><label class="f">Instagram<input name="instagram" placeholder="@yourname"></label></div>' +
 '<fieldset><legend>What do you do?</legend>' + chips('role', ROLES, 'DJ') + '</fieldset><fieldset><legend>Where are you keen to play?</legend>' + chips('ven', venues.map(function (v) { return v.name; })) + '</fieldset>' +
 '<label class="f">What’s your sound?<input name="genres" placeholder="e.g. Open format, house, K-pop"></label><label class="f">Tell us your story. Got a mix? Drop the link.<textarea name="about"></textarea></label><label class="f">Logo or photo (optional)<input type="file" id="files" accept="image/*,.pdf,.svg" multiple></label><p class="small muted">Only Buttons sees your contact details.</p><button class="btn go wide" id="send">Send to Buttons</button></form>';
